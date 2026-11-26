@@ -1,0 +1,91 @@
+From: Vitrine
+Subject: [PATCH] virtio-gpu: no IOMMU mapping of the host memory window
+
+virtio-gpu-gl's hostmem window is one RAM region, hostmem-background, that
+blobs are mapped over. A device passed through with VFIO then has the whole
+window pinned along with the guest's RAM: with hostmem=16G, 16 GiB more
+locked memory than the guest has, and past the limit the DMA mapping fails
+and the VM stops at once ("vfio: DMA mapping failed, unable to continue").
+Pinning it would also allocate memory for the whole window.
+
+No device DMAs into GPU memory. Make the window, and the blobs mapped over
+it as subregions, RAM devices that skip the IOMMU mapping
+(memory_region_set_skip_iommu_map()); KVM maps them as before. The same
+for virtio-gpu-rutabaga's window and blobs.
+---
+ hw/display/virtio-gpu-gl.c       | 13 ++++++++++---
+ hw/display/virtio-gpu-rutabaga.c | 14 +++++++++-----
+ hw/display/virtio-gpu-virgl.c    |  4 +++-
+ 3 files changed, 22 insertions(+), 9 deletions(-)
+
+diff --git a/hw/display/virtio-gpu-gl.c b/hw/display/virtio-gpu-gl.c
+index 33196ef4..6a98e2c0 100644
+--- a/hw/display/virtio-gpu-gl.c
++++ b/hw/display/virtio-gpu-gl.c
+@@ -157,9 +157,16 @@ static void virtio_gpu_gl_device_realize(DeviceState *qdev, Error **errp)
+         }
+ 
+         gl->hostmem_mmap = map;
+-        memory_region_init_ram_ptr(&gl->hostmem_background, NULL,
+-                                   "hostmem-background", b->conf.hostmem,
+-                                   gl->hostmem_mmap);
++        /*
++         * A RAM device the IOMMU leaves alone, as the blobs mapped over it:
++         * a device passed through with VFIO would otherwise have the whole
++         * window pinned (hostmem=16G: 16 GiB), which fails past the locked
++         * memory limit and stops the VM. No device DMAs into GPU memory.
++         */
++        memory_region_init_ram_device_ptr(&gl->hostmem_background, NULL,
++                                          "hostmem-background", b->conf.hostmem,
++                                          gl->hostmem_mmap);
++        memory_region_set_skip_iommu_map(&gl->hostmem_background, true);
+         memory_region_add_subregion(&b->hostmem, 0, &gl->hostmem_background);
+     }
+ #endif
+diff --git a/hw/display/virtio-gpu-rutabaga.c b/hw/display/virtio-gpu-rutabaga.c
+index cd7ad02a..ab99421e 100644
+--- a/hw/display/virtio-gpu-rutabaga.c
++++ b/hw/display/virtio-gpu-rutabaga.c
+@@ -1401,8 +1401,10 @@ rutabaga_cmd_resource_map_blob(VirtIOGPU *g,
+         }
+ 
+         MemoryRegion *mr = &(vr->memory_regions[slot].mr);
+-        memory_region_init_ram_ptr(mr, OBJECT(vr), "blob", mapping.size,
+-                                   mapping.ptr);
++        /* not for the IOMMU, as virtio-gpu-gl.c's hostmem-background */
++        memory_region_init_ram_device_ptr(mr, OBJECT(vr), "blob", mapping.size,
++                                          mapping.ptr);
++        memory_region_set_skip_iommu_map(mr, true);
+         /* over the fixed mapping's background, when there is one */
+         memory_region_add_subregion_overlap(&vb->hostmem, mblob.offset, mr, 1);
+         vr->memory_regions[slot].resource_id = mblob.resource_id;
+@@ -1920,9 +1922,11 @@ static void virtio_gpu_rutabaga_realize(DeviceState *qdev, Error **errp)
+             goto fail;
+         }
+         vr->hostmem_mmap = map;
+-        memory_region_init_ram_ptr(&vr->hostmem_background, NULL,
+-                                   "hostmem-background", bdev->conf.hostmem,
+-                                   vr->hostmem_mmap);
++        /* not for the IOMMU, as virtio-gpu-gl.c's hostmem-background */
++        memory_region_init_ram_device_ptr(&vr->hostmem_background, NULL,
++                                          "hostmem-background", bdev->conf.hostmem,
++                                          vr->hostmem_mmap);
++        memory_region_set_skip_iommu_map(&vr->hostmem_background, true);
+         memory_region_add_subregion(&bdev->hostmem, 0,
+                                     &vr->hostmem_background);
+     }
+diff --git a/hw/display/virtio-gpu-virgl.c b/hw/display/virtio-gpu-virgl.c
+index 80942fd8..2867891b 100644
+--- a/hw/display/virtio-gpu-virgl.c
++++ b/hw/display/virtio-gpu-virgl.c
+@@ -222,7 +222,9 @@ virtio_gpu_virgl_map_resource_blob(VirtIOGPU *g,
+     vmr->mapping_state = VIRTIO_GPU_MR_MAPPED;
+ 
+     mr = &vmr->mr;
+-    memory_region_init_ram_ptr(mr, OBJECT(vmr), "mr", size, data);
++    /* not for the IOMMU, as hostmem-background (virtio-gpu-gl.c) */
++    memory_region_init_ram_device_ptr(mr, OBJECT(vmr), "mr", size, data);
++    memory_region_set_skip_iommu_map(mr, true);
+     memory_region_add_subregion_overlap(&b->hostmem, offset, mr, 1);
+ 
+     res->mr = mr;
