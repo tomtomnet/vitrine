@@ -2711,9 +2711,8 @@ PciPage::PciPage(QWidget *parent)
     layout->addWidget(m_banner);
     layout->addWidget(Widgets::note(tr("A device passed through belongs to the VM, which drives it "
                               "directly: this computer cannot use it while the VM runs. "
-                              "The devices of an IOMMU group go together, and the "
-                              "functions of a card, such as a graphics card and its "
-                              "sound, are checked together. Vitrine sets them aside for "
+                              "The devices of an IOMMU group go together, and checking a "
+                              "graphics card checks its sound too. Vitrine sets them aside for "
                               "the VM when it starts, and gives them back when it stops; "
                               "taking a device from this computer's driver asks for an "
                               "administrator's password.")));
@@ -2724,12 +2723,11 @@ PciPage::PciPage(QWidget *parent)
         if (column != 0 || address.isEmpty() || item->checkState(0) != Qt::Checked) {
             return;
         }
-        /* the other functions of the card: 0000:03:00.0 and 0000:03:00.1 */
-        const QString slot = address.section('.', 0, 0);
+        /* the others of its IOMMU group, and a graphics card's sound */
+        const QStringList with = HostDevices::pciCheckedWith(m_devices, address);
         const QSignalBlocker block(m_tree);
         for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
-            const QString other = (*it)->data(0, Qt::UserRole).toString();
-            if (!other.isEmpty() && other.section('.', 0, 0) == slot) {
+            if (with.contains((*it)->data(0, Qt::UserRole).toString())) {
                 (*it)->setCheckState(0, Qt::Checked);
             }
         }
@@ -2754,6 +2752,7 @@ void PciPage::load(const ArgsFile &args)
 
     m_loaded = VmConfig::pciPassthrough(args);
     missing = m_loaded;
+    m_devices = devices;
     m_tree->clear();
 
     if (!HostDevices::iommuEnabled()) {

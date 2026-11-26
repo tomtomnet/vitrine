@@ -569,8 +569,8 @@ PciPage::PciPage()
     : SettingsPage(adw_preferences_page_new()), m_banner(ADW_BANNER(adw_banner_new(""))),
       m_note(Gtk4::group({}, "A device passed through belongs to the VM, which drives it "
                              "directly: this computer cannot use it while the VM runs. The "
-                             "devices of an IOMMU group go together, and the functions of a card, "
-                             "such as a graphics card and its sound, are checked together. "
+                             "devices of an IOMMU group go together, and checking a graphics card "
+                             "checks its sound too. "
                              "Vitrine sets them aside for the VM when it starts, and gives them "
                              "back when it stops; taking a device from this computer's driver "
                              "asks for an administrator's password."))
@@ -613,18 +613,18 @@ void PciPage::load(const ArgsFile &args)
         adw_banner_set_revealed(m_banner, false);
     }
 
-    /* each function, and what checking it checks too: the other functions of its card */
-    const auto watch = [this](GtkWidget *check, const QString &address) {
-        on<void(GParamSpec *)>(check, "notify::active", [this, check, address](GParamSpec *) {
+    /* each function, and what checking it checks too: the others of its IOMMU group, and a
+       graphics card's sound (HostDevices::pciCheckedWith) */
+    const auto watch = [this, devices](GtkWidget *check, const QString &address) {
+        const QStringList with = HostDevices::pciCheckedWith(devices, address);
+        on<void(GParamSpec *)>(check, "notify::active", [this, check, with](GParamSpec *) {
             if (m_loading) {
                 return;
             }
             if (gtk_check_button_get_active(GTK_CHECK_BUTTON(check))) {
-                /* 0000:03:00.0 and 0000:03:00.1 */
-                const QString slot = address.section('.', 0, 0);
                 const Loading loading(m_loading);
                 for (const Item &item : std::as_const(m_items)) {
-                    if (item.address.section('.', 0, 0) == slot) {
+                    if (with.contains(item.address)) {
                         gtk_check_button_set_active(GTK_CHECK_BUTTON(item.check), true);
                     }
                 }

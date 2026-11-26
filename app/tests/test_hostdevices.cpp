@@ -248,6 +248,42 @@ private slots:
         }
     }
 
+    /* What checking a device for a VM checks too: its IOMMU group, and a graphics card's sound */
+    void pciCheckedWith()
+    {
+        const auto dev = [](const char *address, quint32 cls, int group) {
+            PciDevice d;
+            d.address = address;
+            d.classCode = cls;
+            d.iommuGroup = group;
+            return d;
+        };
+        /* an AMD Ryzen's own devices: one slot, an IOMMU group each */
+        const QList<PciDevice> ryzen = {dev("0000:75:00.0", 0x030000, 26),
+                                        dev("0000:75:00.1", 0x040300, 27),
+                                        dev("0000:75:00.2", 0x108000, 28),
+                                        dev("0000:75:00.3", 0x0c0330, 29),
+                                        dev("0000:75:00.4", 0x0c0330, 30)};
+        QCOMPARE(HostDevices::pciCheckedWith(ryzen, "0000:75:00.4"), QStringList());
+        QCOMPARE(HostDevices::pciCheckedWith(ryzen, "0000:75:00.2"), QStringList());
+        /* its graphics, with their sound; their sound alone */
+        QCOMPARE(HostDevices::pciCheckedWith(ryzen, "0000:75:00.0"), QStringList({"0000:75:00.1"}));
+        QCOMPARE(HostDevices::pciCheckedWith(ryzen, "0000:75:00.1"), QStringList());
+        /* a graphics card and its sound in the group of the bridge they are behind */
+        const QList<PciDevice> card = {dev("0000:00:01.0", 0x060400, 14), dev("0000:03:00.0", 0x030000, 14),
+                                       dev("0000:03:00.1", 0x040300, 14), dev("0000:00:02.0", 0x030000, 2)};
+        QCOMPARE(HostDevices::pciCheckedWith(card, "0000:03:00.1"),
+                 QStringList({"0000:00:01.0", "0000:03:00.0"}));
+        QCOMPARE(HostDevices::pciCheckedWith(card, "0000:00:02.0"), QStringList());
+        /* without IOMMU groups, the card's sound still */
+        QCOMPARE(HostDevices::pciCheckedWith({dev("0000:04:00.0", 0x030000, -1),
+                                              dev("0000:04:00.1", 0x040300, -1),
+                                              dev("0000:05:00.0", 0x020000, -1)},
+                                             "0000:04:00.0"),
+                 QStringList({"0000:04:00.1"}));
+        QCOMPARE(HostDevices::pciCheckedWith(card, "0000:09:00.0"), QStringList());
+    }
+
     /* udev's encoding, and the ID it writes for a device without strings */
     void usbNames()
     {

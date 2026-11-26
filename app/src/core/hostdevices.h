@@ -64,6 +64,16 @@ PciDevice pciDevice(const QString &address, const QString &sysfs = "/sys");
 /* Hubs and root hubs included, flagged isHub */
 QList<UsbDevice> usbDevices(const QString &sysfs = "/sys");
 /*
+ * What checking @address of @devices for a VM checks too: the others of its
+ * IOMMU group, which go to a VM together, and for a graphics card the sound
+ * of its card (a function of the same slot, class 0403: its HDMI and
+ * DisplayPort sound).  Not the other functions of a slot for sharing it
+ * alone: an AMD Ryzen's own devices share one (its graphics and their sound,
+ * the security processor, the USB controllers: 0000:75:00.0 to .4), each in an
+ * IOMMU group of its own.
+ */
+QStringList pciCheckedWith(const QList<PciDevice> &devices, const QString &address);
+/*
  * What keeps @dev from being passed through, empty when it is ready: no
  * IOMMU, the group's devices not all bound to vfio-pci (or pci-stub, or
  * bridges), /dev/vfio/<group> not accessible to the user, a locked memory

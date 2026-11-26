@@ -9,6 +9,7 @@
 #include <QWidget>
 
 #include "core/argsfile.h"
+#include "core/hostdevices.h"
 #include "core/hostgpus.h"
 #include "core/nesteddesktop.h"
 #include "core/vmconfig.h"
@@ -482,6 +483,8 @@ private:
     Banner *m_banner;
     QTreeWidget *m_tree;
     QStringList m_loaded;
+    /* as last loaded: what checking one checks too (HostDevices::pciCheckedWith) */
+    QList<PciDevice> m_devices;
 };
 
 class ArgumentsPage : public SettingsPage

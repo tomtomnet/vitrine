@@ -374,6 +374,28 @@ QList<UsbDevice> usbDevices(const QString &sysfs)
     return list;
 }
 
+QStringList pciCheckedWith(const QList<PciDevice> &devices, const QString &address)
+{
+    const auto it = std::find_if(devices.cbegin(), devices.cend(),
+                                 [&address](const PciDevice &d) { return d.address == address; });
+    QStringList with;
+
+    if (it == devices.cend()) {
+        return {};
+    }
+    const QString slot = address.section('.', 0, 0);
+    const bool graphics = (it->classCode >> 16) == 0x03;
+    for (const PciDevice &d : devices) {
+        const bool group = it->iommuGroup >= 0 && d.iommuGroup == it->iommuGroup;
+        const bool sound = graphics && d.address.section('.', 0, 0) == slot &&
+                           (d.classCode >> 8) == 0x0403;
+        if (d.address != address && (group || sound)) {
+            with << d.address;
+        }
+    }
+    return with;
+}
+
 QStringList pciProblems(const PciDevice &dev, qint64 guestMiB, const QString &sysfs)
 {
     QStringList problems;
