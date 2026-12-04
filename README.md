@@ -139,7 +139,7 @@ files it changes, and the guest packages compile through ccache.
    packages of its desktop. Both have the virtio-gpu driver, Mesa 26.2.6, KWin
    (with the KWayland it is built against) and KPipeWire, Qt Base 6.11.2, KSvg
    and Kirigami, the nested desktop's session and proxy, and an agent: KWin
-   and KPipeWire for Plasma 6.8.3, KSvg and Kirigami 6.32.0. Their Mesa has
+   and KPipeWire for Plasma 6.8.4, KSvg and Kirigami 6.32.0. Their Mesa has
    every video codec, as RPM Fusion's builds have and Fedora's has not (H.264,
    H.265, VC-1), and takes the place of RPM Fusion's freeworld drivers. Where
    a guest has RPM Fusion's `intel-media-driver`, Vitrine's build of it with
@@ -189,8 +189,8 @@ files it changes, and the guest packages compile through ccache.
    newer release around them are a mix KDE does not release. Fedora's next
    KDE Frameworks, Plasma or Qt then waits for vitrine's next guest tools,
    which bring builds for it. A guest with Fedora's older Plasma (6.7.5,
-   which the tools held until 0.1.0-30, or 6.8.2 until 0.1.0-48 on Fedora 45
-   and 0.1.0-49 on Fedora 44)
+   which the tools held until 0.1.0-30, 6.8.2 until 0.1.0-48 on Fedora 45
+   and 0.1.0-49 on Fedora 44, or 6.8.3 until 0.1.0-52)
    moves to the Plasma of the tools' KWin in the transaction that installs
    that KWin, as long as Fedora's repositories still have that Plasma;
    otherwise its KWin stays and its Plasma is no longer held. Its KDE

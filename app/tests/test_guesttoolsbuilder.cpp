@@ -331,7 +331,7 @@ private slots:
                  QString(QCryptographicHash::hash(read(GUEST_SOURCE_DIR "/build-medium.sh"),
                                                   QCryptographicHash::Sha256)
                              .toHex()));
-        QCOMPARE(GuestToolsBuilder::version(GUEST_SOURCE_DIR, "kwin"), "6.8.3");
+        QCOMPARE(GuestToolsBuilder::version(GUEST_SOURCE_DIR, "kwin"), "6.8.4");
         QCOMPARE(GuestToolsBuilder::packages(GUEST_SOURCE_DIR),
                  QStringList({"tools", "mesa", "intel-media-driver", "kwayland", "kwin", "proxy",
                               "kpipewire", "qtbase",

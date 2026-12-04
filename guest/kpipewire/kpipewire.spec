@@ -1,6 +1,6 @@
 Name:    kpipewire
 Summary: Set of convenient classes to use PipeWire in Qt projects
-Version: 6.8.3
+Version: 6.8.4
 Release: 1.1.k2%{?dist}
 
 License: BSD-3-Clause AND CC0-1.0 AND LGPL-2.1-only AND LGPL-3.0-only
@@ -112,6 +112,12 @@ developing applications that use %{name}.
 %{_libdir}/cmake/KPipeWire/*.cmake
 
 %changelog
+* Fri Dec 04 2026 vitrine <noreply@anthropic.com> - 6.8.4-1.1.k2
+- Fedora's 6.8.4-1 with the research's set k2, which applies as it was
+
+* Tue Dec 01 2026 Steve Cossette <farchord@gmail.com> - 6.8.4-1
+- 6.8.4
+
 * Sun Nov 15 2026 vitrine <noreply@anthropic.com> - 6.8.3-1.1.k2
 - Fedora's 6.8.3-1 with the research's set k2 (its dma-buf frames imported from their own fds, at their own size), which
   applies as it was: for Fedora 45's guest tools (Plasma 6.8.3); Fedora 44's keep

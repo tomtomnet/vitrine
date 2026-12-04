@@ -197,7 +197,7 @@ private slots:
                                    "intel-media-driver",
                                    "kwayland", "kwin", "proxy", "kpipewire", "qtbase", "ksvg",
                                    "kirigami", "flatpak", "medium"}));
-        /* Plasma 6.8.3's for both releases (Fedora 44's updates have it since 2026-11-16) */
+        /* Plasma 6.8.4's for both releases (both releases' updates since 2026-12-01) */
         QVERIFY(builtFor(find(all, "kwin"), "44") && builtFor(find(all, "kwin"), "45"));
         QCOMPARE(find(all, "qemu").kind, Kind::Host);
         QCOMPARE(find(all, "qemu").title, "QEMU");
@@ -670,8 +670,8 @@ private slots:
         QCOMPARE(ffiPatches[0].origin, "Research");
         QVERIFY(subject(ffi, ffiPatches[0]).startsWith("rutabaga_gfx: native contexts through the FFI"));
 
-        /* a spec's Patch lines: the research's guest set g28v4m for 6.8.3 from Patch1001 (Fedora's
-           6.8.3-1 has no patch of its own: its Patch0 is upstream), each with its own subject */
+        /* a spec's Patch lines: the research's guest set g28v4m (its 6.8.3 versions, which apply to 6.8.4 too) from Patch1001 (Fedora's
+           6.8.4-1 has no patch of its own), each with its own subject */
         const Component kwin = find(all, "kwin");
         const QList<Patch> kwinPatches = patches(kwin);
         QCOMPARE(kwinPatches.size(), 61);
@@ -810,12 +810,12 @@ private slots:
         const Source kwin = source(find(all, "kwin"));
         QVERIFY(kwin.archive.startsWith("kwin-") && kwin.archive.endsWith(".tar.xz"));
         QCOMPARE(kwin.archiveHost, "download.kde.org");
-        QCOMPARE(kwin.revision, "6.8.3-1.2.g28v4m");
+        QCOMPARE(kwin.revision, "6.8.4-1.1.g28v4m");
         const Source kwayland = source(find(all, "kwayland"));
-        QCOMPARE(kwayland.archive, "kwayland-6.8.3.tar.xz");
+        QCOMPARE(kwayland.archive, "kwayland-6.8.4.tar.xz");
         QCOMPARE(kwayland.archiveHost, "download.kde.org");
         QCOMPARE(kwayland.url, "https://invent.kde.org/plasma/kwayland");
-        QCOMPARE(kwayland.revision, "6.8.3-1.1.w1");
+        QCOMPARE(kwayland.revision, "6.8.4-1.1.w1");
         const Source proxy = source(find(all, "proxy"));
         QCOMPARE(proxy.archive, "wl-cross-domain-proxy-c6ce1ca.tar.gz");
         QCOMPARE(proxy.archiveHost, "codeberg.org");

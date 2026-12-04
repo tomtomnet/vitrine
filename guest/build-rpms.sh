@@ -10,14 +10,14 @@
 #          for iris's, RADV's virtio probe fix; every video codec
 #   intel-media-driver  Intel's media driver 26.3.5 + cmspam's Xe native
 #          context, built as RPM Fusion's package is, to take its place
-#   kwayland  KWayland 6.8.3 (Fedora's 6.8.3-1) + the research's set w1 (the
+#   kwayland  KWayland 6.8.4 (Fedora's 6.8.4-1) + the research's set w1 (the
 #          pointer events of wl_seat versions 6 to 9), which KWin is built against
-#   kwin   KWin 6.8.3 (Fedora's 6.8.3-1) + the research's guest set g28v4m (VM
-#          frame pacing, the nested desktop): for Plasma 6.8.3 guests
+#   kwin   KWin 6.8.4 (Fedora's 6.8.4-1) + the research's guest set g28v4m (VM
+#          frame pacing, the nested desktop): for Plasma 6.8.4 guests
 #          (guest/kwin/kwin.spec)
 #   qtbase, ksvg, kirigami  Qt 6.11.2's qtbase, KSvg and Kirigami 6.32.0 with
 #          the research's sets (q4, k2, f1): Fedora's specs, as the others
-#   kpipewire  KPipeWire 6.8.3 with the research's set k2
+#   kpipewire  KPipeWire 6.8.4 with the research's set k2
 # A package is a folder of guest/ with its spec; components.conf gives
 # their order (the app's Builds window shows them from there), and with a
 # releases= line the Fedora releases a package is built for (every one

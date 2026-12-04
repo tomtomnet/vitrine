@@ -2,7 +2,7 @@
 # exact version, and dnf takes an installed one of the same version as done.
 Name:           vitrine-guest-tools
 Version:        0.1.0
-Release:        52%{?dist}
+Release:        53%{?dist}
 Summary:        vitrine guest tools: patched virtio-gpu driver, settings and agent
 
 # the driver's sources (dkms/vendor, dkms/patches) are the kernel's: MIT
@@ -204,6 +204,12 @@ fi
 %dir %{_sharedstatedir}/%{name}
 
 %changelog
+* Fri Dec 04 2026 vitrine <noreply@anthropic.com> - 0.1.0-53
+- KWin, KWayland and KPipeWire for Plasma 6.8.4 (Fedora 44's and 45's updates
+  since 2026-12-01), with the same sets as for 6.8.3 (KWin g28v4m, KWayland
+  w1, KPipeWire k2), which apply to 6.8.4 as they were: a guest held at
+  Plasma 6.8.3 moves to 6.8.4 in the transaction that installs them
+
 * Fri Dec 04 2026 vitrine <noreply@anthropic.com> - 0.1.0-52
 - Fedora 45's medium no longer has Mutter: a guest keeps vitrine's 51.1
   build until Fedora's next Mutter takes its place (--uninstall puts

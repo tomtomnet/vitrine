@@ -1,6 +1,6 @@
 Name:    kwin
-Version: 6.8.3
-Release: 1.2.g28v4m%{?dist}
+Version: 6.8.4
+Release: 1.1.g28v4m%{?dist}
 Summary: KDE Window manager
 
 License: BSD-2-Clause AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND GPL-3.0-or-later AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND LGPL-3.0-only AND (GPL-2.0-only OR GPL-3.0-only) AND (LGPL-2.1-only OR LGPL-3.0-only) AND MIT
@@ -216,6 +216,7 @@ Requires:       qt6-qtmultimedia%{?_isa}
 Requires:       qt6-qtdeclarative%{?_isa}
 Requires:       aurorae%{?_isa}
 Requires:       iio-sensor-proxy%{?_isa}
+Requires:       plasma-milou%{?_isa}
 
 # Before kwin was split out from kde-workspace into a subpackage
 Conflicts:      kde-workspace%{?_isa} < 4.11.14-2
@@ -388,6 +389,16 @@ sed -i \
 
 
 %changelog
+* Fri Dec 04 2026 vitrine <noreply@anthropic.com> - 6.8.4-1.1.g28v4m
+- Fedora's 6.8.4-1 with the same set, g28v4m: all its patches apply to 6.8.4
+  as they were (fuzz 0); Fedora 44's and 45's updates both have Plasma 6.8.4
+
+* Tue Dec 01 2026 Steve Cossette <farchord@gmail.com> - 6.8.4-1
+- 6.8.4
+
+* Mon Nov 23 2026 Steve Cossette <farchord@gmail.com> - 6.8.3-2
+- Added two cherry-picked upstream patches
+
 * Mon Nov 16 2026 vitrine <noreply@anthropic.com> - 6.8.3-1.2.g28v4m
 - The research's guest set g21jmc98v4m-683 as g28v4m (virtio-gpu-desktop
   2c22acb): g28v4 with the host sets' 0008-upstream, the maximize effect

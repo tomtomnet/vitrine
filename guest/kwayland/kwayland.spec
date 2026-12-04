@@ -1,5 +1,5 @@
 Name:       kwayland
-Version:    6.8.3
+Version:    6.8.4
 Release:    1.1.w1%{?dist}
 Summary:    Qt-style API to interact with the wayland-client API
 
@@ -95,6 +95,12 @@ Developer Documentation files for %{name} for use with KDevelop or QtCreator.
 %{_qt6_docdir}/*.qch
 
 %changelog
+* Fri Dec 04 2026 vitrine <noreply@anthropic.com> - 6.8.4-1.1.w1
+- Fedora's 6.8.4-1 with the research's w1, which applies as it was
+
+* Tue Dec 01 2026 Steve Cossette <farchord@gmail.com> - 6.8.4-1
+- 6.8.4
+
 * Sun Nov 15 2026 vitrine <noreply@anthropic.com> - 6.8.3-1.1.w1
 - Fedora's 6.8.3-1 with the research's w1 (the pointer and touch events of wl_seat versions 6 to 9, which vitrine's KWin 0098 uses), which
   applies as it was: for Fedora 45's guest tools (Plasma 6.8.3); Fedora 44's keep
