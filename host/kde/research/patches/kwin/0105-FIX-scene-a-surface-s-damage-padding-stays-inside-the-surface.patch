@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Local build <local@localhost>
+Date: Mon, 16 Nov 2026 15:06:37 +0100
+Subject: [PATCH] FIX scene: a surface's damage padding stays inside the
+ surface
+
+SurfaceItem::addDamage grows a surface's damage by ceil(0.5 / buffer scale) logical pixels for every view whose
+scale differs from the surface's buffer scale, to cover rounding at that scale. The padding was not clipped to the
+surface, so along a shared edge it reached the next output. With two outputs of different scales side by side (the
+desktop: DP-1 at scale 2 and the Ryzen iGPU's small monitor at 1.5, touching at x = 1920), every frame of a surface
+along the edge - a full-screen window, a panel - damaged a 1-pixel strip of the other output, which then repainted
+at that surface's rate:
+- a client animating full screen on the small monitor kept the 4K monitor repainting at 120-240 Hz - empty frames
+  under a full-screen VM, whose keys then came a refresh later (7.0-7.5 -> 10.0-10.3 ms p50, 2026-11-16 iA2);
+- anything composited on the 4K monitor recomposited the small one at half its rate, each time rendered on the B50
+  and copied for the iGPU.
+Found with a uprobe on RenderLoop::scheduleRepaint (bench/ab/output_coupling_1116.sh oc1/oc2 had ruled out the
+rotation, the fractional scale, xwaylandvideobridge and the blur effect): each commit of the animating client
+scheduled both outputs' render loops through SurfaceItem::addDamage -> Item::scheduleRepaintInternal(view).
+
+Nothing of a surface is painted outside its rect, so the grown damage is intersected with it; paintedDeviceArea's
+outward device-pixel alignment still covers the pixels the surface only partly covers at its edges. The same code
+is in 6.8.2.
+---
+ src/scene/surfaceitem.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/scene/surfaceitem.cpp b/src/scene/surfaceitem.cpp
+index 3d3259c..bfc7045 100644
+--- a/src/scene/surfaceitem.cpp
++++ b/src/scene/surfaceitem.cpp
+@@ -156,7 +156,9 @@ void SurfaceItem::addDamage(const Region &region)
+             // Simplified version of ceil(ceil(0.5 * output_scale / surface_scale) / output_scale)
+             const int xPadding = std::ceil(0.5 / xScale);
+             const int yPadding = std::ceil(0.5 / yScale);
+-            viewDamage = viewDamage.grownBy(QMarginsF(xPadding, yPadding, xPadding, yPadding));
++            // ... kept inside the surface: nothing of it is painted outside its rect, and padding past it reached
++            // the next output along a shared edge, which then repainted at this surface's rate
++            viewDamage = viewDamage.grownBy(QMarginsF(xPadding, yPadding, xPadding, yPadding)) & rect();
+         }
+         scheduleRepaint(view, viewDamage);
+     }
+-- 
+2.56.1
+

@@ -10,10 +10,10 @@ pinned copy of the research's recipe, `research/`.
 What the sets change (the research's measurements):
 
 - KWin, sets `hl39y` for Plasma 6.7.91, `hl39-68` for 6.8.0, `h681zz2` for
-  6.8.1 and 6.8.2 (Fedora 44's Plasma 6.8.2), `h683a` for 6.8.3 (Fedora 45's,
-  2026-11); none for Fedora 44's earlier Plasma 6.7.5. Patch 0082
-  (damage-free layers) is left out of the builds of the sets that have it
-  (`h681zz2_no82`, `h683a_no82`): with a host window over a
+  6.8.1 and 6.8.2 (Fedora 44's Plasma 6.8.2), `h683a` for 6.8.3, `h684c` for
+  6.8.4 (Fedora 44's and 45's, 2026-12); none for Fedora 44's earlier Plasma
+  6.7.5. Patch 0082 (damage-free layers) is left out of the builds of the sets
+  that have it (`h681zz2_no82`, `h683a_no82`, `h684c_no82`): with a host window over a
   VM, Firefox in the guest froze. Keys in a VM take 8.5-9.3 ms against 12.5
   ms with Fedora's KWin; drags and the launcher under load are smoother;
   the guest's frames are paced to the host's deadlines (presentation-time
@@ -92,6 +92,17 @@ What the sets change (the research's measurements):
   render loop's renamed counts, the udmabuf check moved into value_or()),
   the same changes otherwise. Built by the research on Fedora 45 and checked
   in its container smoke test (2026-11-15), not yet on hardware.
+- `h684c` is the research's `h683c` (`h683a` with 0105) on Plasma 6.8.4. 0105:
+  a surface's damage padding stays inside the surface, so with two outputs
+  of different scales side by side a window along the shared edge no longer
+  repaints a strip of the other output every frame. 0094 is left out, as
+  6.8.4 has the same fix (a shm pool's descriptors closed first, its memory
+  unmapped on a worker thread), and 0090 has a version for 6.8.4's code
+  (`.684`: context only). Built by the research on Fedora 45, checked in its
+  container smoke test and run on the laptop's host (2026-12-03). 6.8.4's
+  release builds turn overlay planes off on Intel GPUs too: a windowed VM on
+  an Intel host is composited unless the session sets `KWIN_USE_OVERLAYS=1`;
+  full-screen direct scanout is unaffected.
 - KSvg 6.31.0 and 6.32.0, set `k2`: Plasma's popups stop uploading their themed frames
   again at each opening.
 - Kirigami 6.31.0 and 6.32.0, set `f1`: its items react to the frame contrast only
@@ -221,8 +232,8 @@ sudo rm -f /etc/user-tmpfiles.d/vitrine-host-kwin.conf /etc/environment.d/vitrin
 ## `research/`: the research's recipe, pinned
 
 A copy of what `kde-rpms.sh` reads in the research's repository
-(virtio-gpu-desktop) at commit `7d18c25b1904d6dcbc2a957cba28c57a1fe14726`
-(2026-11-15), in its layout (the container mounts the folder as `/repo`),
+(virtio-gpu-desktop) at commit `a3b1dd3c460cc2e9e6fcdd4a5680bed23fb3d780`
+(2026-12-03), in its layout (the container mounts the folder as `/repo`),
 byte for byte and with its files' modes: the scripts, the host sets of the
 four packages (`kde_set_for host ...` in `setup/versions.sh`) and the
 patches they name, and the run-time switches of KWin's patches
@@ -282,6 +293,7 @@ installing.
 | `e2e8bdbf8b635c921a76efbdcc8d25842a82c95d6e3454fd5772474f668172a5` | `patches/kwin/0083-EXP-opengl-udmabuf-import-at-run-time.683.patch` |
 | `318443465694ad35a85d1f5686e8a34837abadeb9ef2eb96bd3b2b31394d0f18` | `patches/kwin/0083-EXP-opengl-udmabuf-import-at-run-time.patch` |
 | `a2cafc576a9bcce8b7064daba66578b71f7a71f3fd9350cc7c90e3ebae933c2a` | `patches/kwin/0089-EXP-drm-night-light-after-blending-at-run-time.patch` |
+| `f7fa8046b26446b52551cbd43ffa0284b63dfad2e6e0d7cb8912c04e6561f7fd` | `patches/kwin/0090-EXP-opengl-persistent-upload-buffer-for-big-texture-uploads.684.patch` |
 | `bc91ee813206b23353a848555ee9fc62a5c7b71b837291b98a215408f42b3c6c` | `patches/kwin/0090-EXP-opengl-persistent-upload-buffer-for-big-texture-uploads.patch` |
 | `18dd95d05d04bfdb04810403663e216ea986c9b7870cf1795fbc904ab1f9f6e7` | `patches/kwin/0092-EXP-opengl-new-textures-big-uploads-through-the-upload-buffer.patch` |
 | `c5d0bc31d272dec53b58b91c38ac30f330227ee859e6417bff84d2797ce1e144` | `patches/kwin/0093-FIX-wayland-a-wl_shm-buffer-s-udmabuf-made-when-first-asked-for.683.patch` |
@@ -291,8 +303,10 @@ installing.
 | `1afe99bbcd5b04da7865274f9256cffa6df922b51c0eb40666fb4be893bef515` | `patches/kwin/0096-EXP-opengl-the-GPU-s-clock-read-once-a-second-for-render-time-queries.patch` |
 | `5cc6aefc6610a701ca514d1cecf7ec7c9c1b4dd7e7b81e0d5ae754419ad494e3` | `patches/kwin/0102-FIX-input-a-broken-subsurface-chain-does-not-crash-the-confinement.patch` |
 | `d424c814aebc19cbf235b2d4dffdf333092f4d70200b03733e3a859da8167557` | `patches/kwin/0103-FIX-opengl-the-upload-buffer-keeps-its-fence-after-a-timeout.patch` |
+| `836fdd4375a6416c41f3ca7ee012708b758645e7d8ff8d544c553985a17ad51e` | `patches/kwin/0105-FIX-scene-a-surface-s-damage-padding-stays-inside-the-surface.patch` |
 | `19f8b54d78cf8e5bff27ffec1a156a5d4635dcb23be5d0a7c0e7e33e53216f0b` | `patches/kwin/sets/h681zz2.series` |
 | `8768b811e44fce3e318fe1bef81f949eea2dabe6b02a1e28231a62eb243518e9` | `patches/kwin/sets/h683a.series` |
+| `da7ccb1137c53a590418229fad0888df0a3e30d627a408101f77008dabe39cf4` | `patches/kwin/sets/h684c.series` |
 | `c18c004fe7319f2d4509deeadf37df8434088affde845d0eb96b11bb6642367d` | `patches/kwin/sets/hl39-68.series` |
 | `45da20f38c96aeb3d44540c0567de26c293e6aba799b1e64e01eebb79ee7ad11` | `patches/kwin/sets/hl39y.series` |
 | `bdfcd81c8c252a31ffad2f62bd99e793a0c6d0d0300c5704d74ee0ccba454b25` | `patches/qtbase/qtbase-wayland-shm-reuse-pools-v3.patch` |
@@ -301,7 +315,7 @@ installing.
 | `761707846b55e70bac195d24e30520ca5c7b96164c0ce45b113317fc13150deb` | `setup/paths.sh` |
 | `fa2026f1f4b365859cf919667685f23bb7d6988ec8906dbdf2c8831428750182` | `setup/tools/build-patched-rpm.sh` |
 | `044bf5dc522dc2ae268ae734bf0389569eff2ef095f2ddd48ddd270488656bdb` | `setup/tools/kde-rpms.sh` |
-| `bedc26fb42b0a273d118ee1b6224091bbc645ad19e1df42a3b25596b91c4bf09` | `setup/versions.sh` |
+| `e527366c3382150971ab65d326c15b2e4ce42aae049501583804bb9dc5b4d7c5` | `setup/versions.sh` |
 | `19cf4324887903cc1185fc8dc83d38bb9e97176a36ef8ed9506611be4f6e1ddf` | `src/host-config/kwin-active-window-candidate.conf` |
 | `cf647e7f955d60ec6cae1ee58196b94d939996df44697f9e479023921bbe1f91` | `src/host-config/kwin-animation-start-step.conf` |
 | `ebb40936ea5b94c0970194727a29954e954780bc5b7817421e79fc5ee9d04911` | `src/host-config/kwin-empty-render-not-content.conf` |
@@ -315,7 +329,7 @@ When the research's recipe moves (`r` its repository, `c` the commit, `v`
 this folder), take it again as it is, the sets' patches with it:
 
 ```sh
-r=~/Documents/virtio-gpu-desktop c=7d18c25 v=~/Documents/vitrine/host/kde/research
+r=~/Documents/virtio-gpu-desktop c=a3b1dd3c v=~/Documents/vitrine/host/kde/research
 rm -rf "$v" && mkdir -p "$v/setup/tools" "$v/src/host-config"
 for f in setup/lib.sh setup/paths.sh setup/versions.sh setup/tools/kde-rpms.sh \
 	setup/tools/build-patched-rpm.sh \
@@ -323,7 +337,7 @@ for f in setup/lib.sh setup/paths.sh setup/versions.sh setup/tools/kde-rpms.sh \
 	git -C "$r" show "$c:$f" > "$v/$f"
 done
 # patches/DIR (kde_patch_dir) and the host sets kde_set_for names for each package
-for d in kwin:hl39y,hl39-68,h681zz2,h683a ksvg:k2 kirigami:f1 qtbase:q4; do
+for d in kwin:hl39y,hl39-68,h681zz2,h683a,h684c ksvg:k2 kirigami:f1 qtbase:q4; do
 	dir=${d%%:*} sets=${d#*:}
 	mkdir -p "$v/patches/$dir/sets"
 	for s in ${sets//,/ }; do

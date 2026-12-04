@@ -389,7 +389,7 @@ private slots:
     void setsOfTheRecipe()
     {
         const QList<Set> sets = HostKde::sets(hostKdeDir(), "kwin");
-        QCOMPARE(sets.size(), 4);
+        QCOMPARE(sets.size(), 5);
         /* "${VGD_HOST_KWIN_SET:-hl39y}": the research's override left out */
         QCOMPARE(sets[0].series, "hl39y");
         /* host_kwin_set: 0082 left out of the host builds since 2026-11-01 */
@@ -400,16 +400,20 @@ private slots:
         QCOMPARE(sets[1].tag, "h18");
         QCOMPARE(sets[1].versions, QStringList{"6.8.0"});
         QCOMPARE(sets[1].excluded, QStringList());
-        /* 6.8.3's own set before the one of the other 6.8 releases, as the case statement
-           tries them */
-        QCOMPARE(sets[2].series, "h683a");
-        QCOMPARE(sets[2].tag, "h683a_no82");
+        /* 6.8.4's and 6.8.3's own sets before the one of the other 6.8 releases, in the
+           order the case statement tries them */
+        QCOMPARE(sets[2].series, "h684c");
+        QCOMPARE(sets[2].tag, "h684c_no82");
         QCOMPARE(sets[2].excluded, QStringList{"0082"});
-        QCOMPARE(sets[2].versions, QStringList{"6.8.3"});
-        QCOMPARE(sets[3].series, "h681zz2");
-        QCOMPARE(sets[3].tag, "h681zz2_no82");
+        QCOMPARE(sets[2].versions, QStringList{"6.8.4"});
+        QCOMPARE(sets[3].series, "h683a");
+        QCOMPARE(sets[3].tag, "h683a_no82");
         QCOMPARE(sets[3].excluded, QStringList{"0082"});
-        QCOMPARE(sets[3].versions, QStringList{"6.8.*"});
+        QCOMPARE(sets[3].versions, QStringList{"6.8.3"});
+        QCOMPARE(sets[4].series, "h681zz2");
+        QCOMPARE(sets[4].tag, "h681zz2_no82");
+        QCOMPARE(sets[4].excluded, QStringList{"0082"});
+        QCOMPARE(sets[4].versions, QStringList{"6.8.*"});
         /* the libraries': one set for two releases of KDE Frameworks ("A | B)") */
         for (const auto &[package, series, versions] :
              {std::tuple<QString, QString, QStringList>{"kf6-ksvg", "k2", {"6.31.0", "6.32.0"}},
@@ -523,7 +527,7 @@ private slots:
         const QList<Builds::Component> all = Builds::load(places);
         const Builds::Component c = Builds::find(all, "host-kwin");
         const QList<Builds::Patch> patches = Builds::patches(c);
-        QCOMPARE(patches.size(), 29 + 14 + 37 + 38);
+        QCOMPARE(patches.size(), 29 + 14 + 37 + 37 + 38);
         QCOMPARE(patches.first().origin, "hl39y, for KWin 6.7.91");
         /* each set's patch the builds leave out (0082) after its own, apart */
         QCOMPARE(patches[28].origin, "hl39y: left out of the build");
@@ -537,13 +541,24 @@ private slots:
         /* h683a: h681zz2 on 6.8.3, without 0010 (6.8.3 has the same fix), 0074 0075 0083 0093 for
            6.8.3's code */
         const QString h683a = "h683a, for KWin 6.8.3";
-        QCOMPARE(patches[29 + 14].origin, h683a);
-        QCOMPARE(patches[29 + 14 + 36].origin, "h683a: left out of the build");
+        QCOMPARE(patches[29 + 14 + 37].origin, h683a);
+        QCOMPARE(patches[29 + 14 + 37 + 36].origin, "h683a: left out of the build");
         QVERIFY(in(h683a, "0074-EXP-renderloop-lone-frame-lead-hl.683.patch"));
         QVERIFY(in(h683a, "0093-FIX-wayland-a-wl_shm-buffer-s-udmabuf-made-when-first-asked-for.683.patch"));
         QVERIFY(!in(h683a, "0010-FIX-G-renderloop-commit-timing-target-sets-the-earliest-vblank.patch"));
         QVERIFY(!in(h683a, "0074-EXP-renderloop-lone-frame-lead-hl.patch"));
         QVERIFY(in(h683a, "0102-FIX-input-a-broken-subsurface-chain-does-not-crash-the-confinement.patch"));
+        QVERIFY(!in(h683a, "0105-FIX-scene-a-surface-s-damage-padding-stays-inside-the-surface.patch"));
+        /* h684c: h683a with 0105 on 6.8.4, without 0094 (6.8.4 has the same fix), 0090 for
+           6.8.4's code */
+        const QString h684c = "h684c, for KWin 6.8.4";
+        QCOMPARE(patches[29 + 14].origin, h684c);
+        QCOMPARE(patches[29 + 14 + 36].origin, "h684c: left out of the build");
+        QVERIFY(in(h684c, "0090-EXP-opengl-persistent-upload-buffer-for-big-texture-uploads.684.patch"));
+        QVERIFY(!in(h684c, "0090-EXP-opengl-persistent-upload-buffer-for-big-texture-uploads.patch"));
+        QVERIFY(!in(h684c, "0094-EXP-wayland-a-client-s-shm-memory-let-go-on-a-thread-of-its-own.patch"));
+        QVERIFY(in(h684c, "0105-FIX-scene-a-surface-s-damage-padding-stays-inside-the-surface.patch"));
+        QVERIFY(in(h684c, "0074-EXP-renderloop-lone-frame-lead-hl.683.patch"));
         /* h681zz2: h681zz (0092-0096, 0012 at presentation-time version 4) and the review's 0102, 0103 */
         const QString h681zz2 = "h681zz2, for KWin 6.8.x";
         const Builds::Patch &p0096 = patches[patches.size() - 4];
@@ -576,7 +591,7 @@ private slots:
         QCOMPARE(q4.size(), 1);
         QCOMPARE(q4.first().name(), "qtbase-wayland-shm-reuse-pools-v3.patch");
         QVERIFY(Builds::subject(Builds::find(all, "host-qtbase"), q4.first()).startsWith("Qt Wayland: a resized window"));
-        QCOMPARE(Builds::source(svg).revision, "7d18c25b1904d6dcbc2a957cba28c57a1fe14726");
+        QCOMPARE(Builds::source(svg).revision, "a3b1dd3c460cc2e9e6fcdd4a5680bed23fb3d780");
     }
 
     void parsing()
