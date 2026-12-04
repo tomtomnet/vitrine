@@ -334,7 +334,10 @@ private slots:
         QCOMPARE(act(snapshots, [&]() { snapshots.take("gl"); }), QString());
         QCOMPARE(names(snapshots), QStringList({"gl"}));
         QCOMPARE(runner.state(), VmRunner::State::Running);
-        runner.forceOff();
+        /* SIGKILL, not forceOff(): Fedora's QEMU 11.1.3 can crash in its EGL cleanup
+           (eglReleaseThread() with Mesa 26.2) on quit with this display, and the
+           desktop's crash notifier says so; these disks are thrown away */
+        runner.killQemu();
         QTRY_COMPARE_WITH_TIMEOUT(runner.state(), VmRunner::State::Stopped, 10000);
     }
 
