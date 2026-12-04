@@ -30,8 +30,8 @@ const int kStatsProtocol = 2;
 
 QStringList releases()
 {
-    /* Each one's medium has the tools, Mesa and the KDE packages; Mutter is
-       Fedora 45's (guest/components.conf's releases=) */
+    /* Each one's medium has the tools, Mesa and the KDE packages
+       (guest/components.conf; a releases= line would limit a package to some) */
     return {QStringLiteral("44"), QStringLiteral("45")};
 }
 

@@ -12,8 +12,8 @@
 # In:  $RPMS_DIR [~/.local/share/vitrine/guest-tools/rpms/fcRELEASE]/PACKAGE/
 #      *.rpm, for the packages of the medium's deps in components.conf (tools
 #      needed; without Mesa, KWin, KPipeWire, Qt Base, KSvg, Kirigami or
-#      Mutter the medium keeps the guest's own, without the proxy there is no
-#      nested desktop).  A package built against another (its deps=: KWin
+#      Mutter (no longer built since 2026-12-04) the medium keeps the guest's
+#      own, without the proxy there is no nested desktop).  A package built against another (its deps=: KWin
 #      against KWayland) goes on the medium only with that one's packages of
 #      the build it was built against: else no medium.
 #      $FLATPAK_DIR [~/.local/share/vitrine/guest-tools/flatpak]: the Mesa for

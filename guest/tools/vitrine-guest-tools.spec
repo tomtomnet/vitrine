@@ -2,7 +2,7 @@
 # exact version, and dnf takes an installed one of the same version as done.
 Name:           vitrine-guest-tools
 Version:        0.1.0
-Release:        51%{?dist}
+Release:        52%{?dist}
 Summary:        vitrine guest tools: patched virtio-gpu driver, settings and agent
 
 # the driver's sources (dkms/vendor, dkms/patches) are the kernel's: MIT
@@ -50,8 +50,8 @@ in place of Flathub's GL extension, for the runtimes installed later too;
 and the guest's clock on the host's (KVM's PTP clock), its corrections
 capped, so that the nested desktop keeps its frame timing after a boot.
 vitrine's Mesa, KWin with the KWayland it is built against, KPipeWire, the
-nested desktop's proxy, Qt Base, KSvg, Kirigami, Mutter and the Mesa for
-Flatpak apps come from the same tools medium.
+nested desktop's proxy, Qt Base, KSvg, Kirigami and the Mesa for Flatpak
+apps come from the same tools medium.
 
 %prep
 %autosetup
@@ -204,6 +204,11 @@ fi
 %dir %{_sharedstatedir}/%{name}
 
 %changelog
+* Fri Dec 04 2026 vitrine <noreply@anthropic.com> - 0.1.0-52
+- Fedora 45's medium no longer has Mutter: a guest keeps vitrine's 51.1
+  build until Fedora's next Mutter takes its place (--uninstall puts
+  Fedora's back at once)
+
 * Wed Nov 18 2026 vitrine <noreply@anthropic.com> - 0.1.0-51
 - Intel's media driver with the Xe native context on the medium: it takes the
   place of RPM Fusion's intel-media-driver where the guest has that package,

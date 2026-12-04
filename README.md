@@ -6,7 +6,7 @@ app shows the guest's display in its window through QEMU's D-Bus display, or
 leaves it to QEMU's own SDL or GTK window.
 
 QEMU, virglrenderer, rutabaga_gfx, passt and the guest's graphics stack
-(virtio-gpu driver, Mesa, KWin, Mutter) are used at pinned versions, with the
+(virtio-gpu driver, Mesa, KWin) are used at pinned versions, with the
 patches vitrine needs kept in this repository: `host/versions.conf` and
 `host/patches` for the QEMU, virglrenderer, rutabaga_gfx and passt vitrine
 builds (upstream QEMU with a series of patches, `host/patches/qemu/series`),
@@ -139,9 +139,7 @@ files it changes, and the guest packages compile through ccache.
    packages of its desktop. Both have the virtio-gpu driver, Mesa 26.2.6, KWin
    (with the KWayland it is built against) and KPipeWire, Qt Base 6.11.2, KSvg
    and Kirigami, the nested desktop's session and proxy, and an agent: KWin
-   and KPipeWire for Plasma 6.8.3, KSvg and Kirigami 6.32.0. Fedora 45's also
-   has Mutter 51.1 (Fedora 44's GNOME has Mutter 50, which the research's set
-   is not made for). Their Mesa has
+   and KPipeWire for Plasma 6.8.3, KSvg and Kirigami 6.32.0. Their Mesa has
    every video codec, as RPM Fusion's builds have and Fedora's has not (H.264,
    H.265, VC-1), and takes the place of RPM Fusion's freeworld drivers. Where
    a guest has RPM Fusion's `intel-media-driver`, Vitrine's build of it with
@@ -154,7 +152,7 @@ files it changes, and the guest packages compile through ccache.
    builds those of the release shown, in a Fedora container of that release
    with rootless podman, then makes the medium VMs install them from: 40 to
    70 minutes the first time (Mesa ~15-25 min, Qt Base ~15, KWin ~10,
-   Kirigami ~3, Mutter ~3 for Fedora 45, the proxy, KWayland, KPipeWire and
+   Kirigami ~3, the proxy, KWayland, KPipeWire and
    KSvg ~2 each, tools ~1; the Mesa for Flatpak apps, below, once for every
    release: its downloads, then ~5-10), up to 10 GiB of memory.
    Mesa, Qt Base, KWin and the Mesa for Flatpak apps wait until that much is
@@ -179,9 +177,9 @@ files it changes, and the guest packages compile through ccache.
    KSvg and Kirigami (6.32.0, with the research's fix for Plasma's popups,
    which no longer upload their frames again at each opening) replace the
    guest's only where it has that version, all of a package's subpackages or
-   none, and so does Mutter (51.1, with the research's frame clock fix: after
-   a new screen mode, such as a VM's screen leaving full screen, GNOME's
-   first seconds of motion no longer skip refreshes).
+   none. (Until 2026-12, Fedora 45's medium also had Mutter 51.1 with the
+   research's frame clock fix; a guest keeps that build until Fedora's next
+   Mutter replaces it.)
    Qt Base is locked too where vitrine's KWin is installed, as that KWin is
    built against Qt's private API, and so is the guest's Plasma, at the
    version that KWin is built for: Plasma's packages would otherwise update
@@ -200,13 +198,10 @@ files it changes, and the guest packages compile through ccache.
    tools' KSvg and Kirigami (6.31 to 6.32 with 0.1.0-48 and -49), so that none is
    left at the release before. Where a guest got a Plasma that does not match
    the tools' KWin, the VM's Console and Details tabs say so, and installing
-   the tools again repairs it. Mutter, and Qt Base, KSvg and Kirigami
-   without vitrine's KWin, are not (a lock would keep Mutter at 51.1 while
-   Fedora's GNOME Shell moved on, a pair GNOME does not release): Fedora's
-   next build of them replaces them
-   with the rest of KDE Frameworks, of Qt or of GNOME, and the next guest
-   tools bring vitrine's back. Install Guest Tools… says which Mutter the
-   guest runs. `--uninstall` puts Fedora's builds of all of them back.
+   the tools again repairs it. Qt Base, KSvg and Kirigami without vitrine's
+   KWin are not locked: Fedora's next build of them replaces them with the
+   rest of KDE Frameworks or of Qt, and the next guest tools bring vitrine's
+   back. `--uninstall` puts Fedora's builds of all of them back.
 
    Flatpak apps bring their own Mesa: their runtime's GL extension from
    Flathub (org.freedesktop.Platform.GL.default), which has AMD's native

@@ -335,17 +335,12 @@ private slots:
         QCOMPARE(GuestToolsBuilder::packages(GUEST_SOURCE_DIR),
                  QStringList({"tools", "mesa", "intel-media-driver", "kwayland", "kwin", "proxy",
                               "kpipewire", "qtbase",
-                              "ksvg", "kirigami", "mutter"}));
-        /* the KDE packages every release's, Mutter Fedora 45's */
-        QCOMPARE(GuestToolsBuilder::packages(GUEST_SOURCE_DIR, "44"),
-                 QStringList({"tools", "mesa", "intel-media-driver", "kwayland", "kwin", "proxy",
-                              "kpipewire", "qtbase",
                               "ksvg", "kirigami"}));
-        QCOMPARE(GuestToolsBuilder::packages(GUEST_SOURCE_DIR, "45"),
-                 QStringList({"tools", "mesa", "intel-media-driver", "kwayland", "kwin", "proxy",
-                              "kpipewire", "qtbase",
-                              "ksvg", "kirigami", "mutter"}));
-        QCOMPARE(GuestToolsBuilder::version(GUEST_SOURCE_DIR, "mutter"), "51.1");
+        /* every release's the same */
+        for (const char *release : {"44", "45"}) {
+            QCOMPARE(GuestToolsBuilder::packages(GUEST_SOURCE_DIR, release),
+                     GuestToolsBuilder::packages(GUEST_SOURCE_DIR));
+        }
         /* KWin's inputs: KWayland's key, which it is built against */
         QVERIFY(GuestToolsBuilder::inputLines(GUEST_SOURCE_DIR, "kwin")
                     .endsWith("\ndep kwayland " +

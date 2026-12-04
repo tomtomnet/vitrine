@@ -196,7 +196,7 @@ private slots:
         QCOMPARE(ids, QStringList({"virglrenderer", "rutabaga_gfx", "passt", "qemu", "tools", "mesa",
                                    "intel-media-driver",
                                    "kwayland", "kwin", "proxy", "kpipewire", "qtbase", "ksvg",
-                                   "kirigami", "mutter", "flatpak", "medium"}));
+                                   "kirigami", "flatpak", "medium"}));
         /* Plasma 6.8.3's for both releases (Fedora 44's updates have it since 2026-11-16) */
         QVERIFY(builtFor(find(all, "kwin"), "44") && builtFor(find(all, "kwin"), "45"));
         QCOMPARE(find(all, "qemu").kind, Kind::Host);
@@ -227,7 +227,7 @@ private slots:
         QCOMPARE(find(all, "medium").deps,
                  QStringList({"tools", "mesa", "intel-media-driver", "kwayland", "kwin", "proxy",
                               "kpipewire", "qtbase",
-                              "ksvg", "kirigami", "mutter", "flatpak"}));
+                              "ksvg", "kirigami", "flatpak"}));
         /* the Mesa for Flatpak apps, on every release's medium: one build, of
            freedesktop-sdk's recipe for the oldest runtime, for the later one too,
            with the Xe patch for its Mesa and guest/mesa's */
@@ -267,13 +267,8 @@ private slots:
         QVERIFY(find(all, "qtbase").heavy);
         QVERIFY(!find(all, "ksvg").heavy);
         QVERIFY(!find(all, "kirigami").heavy);
-        /* Mutter: Fedora 45's, for its GNOME guests */
-        QCOMPARE(find(all, "mutter").kind, Kind::Package);
-        QCOMPARE(find(all, "mutter").title, "Mutter");
-        QVERIFY(!find(all, "mutter").heavy);
-        QVERIFY(find(all, "mutter").deps.isEmpty());
-        QVERIFY(builtFor(find(all, "mutter"), "45"));
-        QVERIFY(!builtFor(find(all, "mutter"), "44"));
+        /* no Mutter since 2026-12-04 */
+        QVERIFY(!find(all, "mutter").isValid());
         QVERIFY(!find(all, "nothing").isValid());
 
         /* none of a folder that is not there; a package without its spec neither */
@@ -313,11 +308,11 @@ private slots:
         /* the stamp, which the app compares with the build's */
         QCOMPARE(key(find(all, "qemu"), all), StackBuilder::inputStamp(places.hostDir));
 
-        /* each release's packages: the same, and Mutter for Fedora 45 */
+        /* each release's packages: the same */
         for (const auto &[release, ids] :
              {std::pair<QString, QStringList>{"45", {"tools", "mesa", "intel-media-driver",
                                                      "kwayland", "kwin", "proxy", "kpipewire",
-                                                     "qtbase", "ksvg", "kirigami", "mutter"}},
+                                                     "qtbase", "ksvg", "kirigami"}},
               {"44", {"tools", "mesa", "intel-media-driver", "kwayland", "kwin", "proxy",
                       "kpipewire", "qtbase", "ksvg", "kirigami"}}}) {
             const QString inputs = run({places.guestDir + "/build-rpms.sh", "--print-inputs"}, &status,
@@ -328,18 +323,10 @@ private slots:
                          qPrintable(release + ": " + inputs));
                 QCOMPARE(key(find(all, id), all), GuestToolsBuilder::inputsHash(places.guestDir, id));
             }
-            /* Mutter's, built for Fedora 45 only */
-            QVERIFY2(release == "45" || !inputs.contains("mutter "), qPrintable(inputs));
         }
         /* KWin's: KWayland's key last */
         QVERIFY(inputLines(find(all, "kwin"), all)
                     .endsWith("\ndep kwayland " + key(find(all, "kwayland"), all).toLatin1() + '\n'));
-        const QString inputs45 = run({places.guestDir + "/build-rpms.sh", "--print-inputs", "mutter"},
-                                     &status, {"FEDORA_RELEASE=45"});
-        QCOMPARE(status, 0);
-        QCOMPARE(inputs45, QString("mutter %1\n").arg(key(find(all, "mutter"), all)));
-        QCOMPARE(key(find(all, "mutter"), all),
-                 GuestToolsBuilder::inputsHash(places.guestDir, "mutter"));
         /* the Mesa for Flatpak apps' */
         QCOMPARE(run({places.guestDir + "/build-flatpak.sh", "--print-inputs"}, &status),
                  QString("flatpak %1\n").arg(key(find(all, "flatpak"), all)));
@@ -737,23 +724,6 @@ private slots:
         QCOMPARE(subject(kwayland, kwaylandPatches[0]),
                  "client: the pointer and touch events of wl_seat versions 6 to 9");
         QVERIFY(QFileInfo::exists(kwayland.dir + '/' + kwaylandPatches[0].path));
-        /* Mutter: Fedora's spec as its source RPM has it (rpmautospec's header, no patches of
-           its own), the research's m1 as Patch1001 with the comment over it, its Subject
-           folded over two lines */
-        const Component mutter = find(all, "mutter");
-        const QList<Patch> mutterPatches = patches(mutter);
-        QCOMPARE(mutterPatches.size(), 1);
-        QCOMPARE(mutterPatches[0].number, "1001");
-        QCOMPARE(mutterPatches[0].origin, "Research");
-        QCOMPARE(mutterPatches[0].path,
-                 "mutter/0001-clutter-frame-clock-Seed-the-update-duration-estimat.patch");
-        QCOMPARE(subject(mutter, mutterPatches[0]),
-                 "clutter/frame-clock: Seed the update duration estimates with at most a refresh "
-                 "cycle");
-        QVERIFY2(mutterPatches[0].note.startsWith("A new frame clock seeded its update-duration "
-                                                  "estimates with its first presented frame"),
-                 qPrintable(mutterPatches[0].note));
-        QVERIFY(QFileInfo::exists(mutter.dir + '/' + mutterPatches[0].path));
         const QList<Patch> mesaPatches = patches(find(all, "mesa"));
         QCOMPARE(mesaPatches.size(), 5);
         QCOMPARE(subject(find(all, "mesa"), mesaPatches[2]),
@@ -867,13 +837,6 @@ private slots:
         const Source kirigami = source(find(all, "kirigami"));
         QCOMPARE(kirigami.archive, "kirigami-6.32.0.tar.xz");
         QCOMPARE(kirigami.revision, "6.32.0-1.1.f1");
-        /* GNOME's %{gnome_tarball_version}; the release set by hand in place of %autorelease */
-        const Source mutter = source(find(all, "mutter"));
-        QCOMPARE(mutter.archive, "mutter-51.1.tar.xz");
-        QCOMPARE(mutter.archiveHost, "download.gnome.org");
-        QCOMPARE(mutter.url, "http://www.gnome.org");
-        QCOMPARE(mutter.revision, "51.1-1.1.m1");
-        QCOMPARE(GuestToolsBuilder::version(find(all, "mutter").dir, "mutter"), "51.1");
         const Source tools = source(find(all, "tools"));
         QVERIFY(tools.archiveHost.isEmpty());
         QVERIFY(tools.revision.startsWith("0.1.0-"));

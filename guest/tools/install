@@ -768,7 +768,7 @@ if [ ${#ksvg_pkgs[@]} -gt 0 ] || [ ${#kirigami_pkgs[@]} -gt 0 ]; then
 		say "KSvg and Kirigami: not locked (no vitrine's KWin here): Fedora's next KDE Frameworks takes their place"
 	fi
 fi
-# GNOME's compositor (Fedora 45's medium): never locked, as said above
+# GNOME's compositor (Fedora 45's media up to 0.1.0-51): never locked, as said above
 take_source mutter mutter Mutter
 mutter_pkgs=("${source_pkgs[@]}")
 want+=("${mesa[@]}" "${media_driver[@]}" "${kwin_pkgs[@]}" "${kwayland_pkgs[@]}" "${kpipewire_pkgs[@]}" "${proxy_pkgs[@]}" \

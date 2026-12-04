@@ -87,7 +87,6 @@ class TestBuildManager : public QObject
             write(places.guestDir + "/ksvg/kf6-ksvg.spec", "Name: kf6-ksvg\nVersion: 6.31.0\n") &&
             write(places.guestDir + "/kirigami/kf6-kirigami.spec",
                   "Name: kf6-kirigami\nVersion: 6.31.0\n") &&
-            write(places.guestDir + "/mutter/mutter.spec", "Name: mutter\nVersion: 51.1\n") &&
             QFile::copy(GuestToolsBuilder::guestDir() + "/components.conf",
                         places.guestDir + "/components.conf");
         if (!ok) {
@@ -167,23 +166,23 @@ private slots:
             }
             return ids;
         };
-        /* the KDE packages every release's, Mutter Fedora 45's (guest/components.conf) */
+        /* the KDE packages every release's (guest/components.conf) */
         places.guestRelease = "45";
         m.setPlaces(places);
         QCOMPARE(m.guestRelease(), "45");
         QCOMPARE(guestIds(), QStringList({"tools", "mesa", "intel-media-driver", "kwayland", "kwin",
                                           "proxy", "kpipewire", "qtbase", "ksvg", "kirigami",
-                                          "mutter", "medium"}));
+                                          "medium"}));
         /* the Mesa for Flatpak apps too, which this guest/ has not (no flatpak/) */
         QCOMPARE(m.component("medium").deps,
                  QStringList({"tools", "mesa", "intel-media-driver", "kwayland", "kwin", "proxy",
                               "kpipewire", "qtbase",
-                              "ksvg", "kirigami", "mutter", "flatpak"}));
+                              "ksvg", "kirigami", "flatpak"}));
         QVERIFY(!m.component("flatpak").isValid());
         QCOMPARE(m.plan({"medium"}),
                  QStringList({"tools", "mesa", "intel-media-driver", "kwayland", "kwin", "proxy",
                               "kpipewire", "qtbase",
-                              "ksvg", "kirigami", "mutter", "medium"}));
+                              "ksvg", "kirigami", "medium"}));
 
         QSignalSpy changed(&m, &BuildManager::guestReleaseChanged);
         QVERIFY(m.setGuestRelease("44"));
@@ -276,9 +275,9 @@ private slots:
         QVERIFY(!places.hostDir.isEmpty());
         const QStringList all = {"virglrenderer", "rutabaga_gfx", "passt", "qemu", "tools", "mesa",
                                  "intel-media-driver", "kwayland", "kwin", "proxy", "kpipewire",
-                                 "qtbase", "ksvg", "kirigami", "mutter", "medium"};
+                                 "qtbase", "ksvg", "kirigami", "medium"};
 
-        QCOMPARE(m.components().size(), 16);
+        QCOMPARE(m.components().size(), 15);
         /* passt, which QEMU runs, as what it is built against */
         QCOMPARE(m.plan({"qemu"}),
                  QStringList({"virglrenderer", "rutabaga_gfx", "passt", "qemu"}));
@@ -289,7 +288,7 @@ private slots:
         QCOMPARE(m.plan({"medium"}),
                  QStringList({"tools", "mesa", "intel-media-driver", "kwayland", "kwin", "proxy",
                               "kpipewire", "qtbase",
-                              "ksvg", "kirigami", "mutter", "medium"}));
+                              "ksvg", "kirigami", "medium"}));
         /* KWin with KWayland, which it is built against */
         QCOMPARE(m.plan({"kwin", "virglrenderer"}),
                  QStringList({"virglrenderer", "kwayland", "kwin", "medium"}));
@@ -357,12 +356,12 @@ private slots:
         QCOMPARE(m.queue(), QStringList({"virglrenderer", "rutabaga_gfx", "passt", "qemu", "tools",
                                          "mesa", "intel-media-driver", "kwayland", "kwin",
                                          "proxy", "kpipewire", "qtbase",
-                                         "ksvg", "kirigami", "mutter", "medium"}));
+                                         "ksvg", "kirigami", "medium"}));
         /* the components one after the other, each script once */
         QCOMPARE(read(places.hostDir + "/calls"), "qemu\n");
         QCOMPARE(read(places.guestDir + "/rpms-calls"),
                  "tools\nmesa\nintel-media-driver\nkwayland\nkwin\nproxy\nkpipewire\nqtbase\nksvg\n"
-                 "kirigami\nmutter\n");
+                 "kirigami\n");
         QCOMPARE(read(places.guestDir + "/medium-calls"), "medium\n");
 
         /* each its log, kept */
@@ -394,10 +393,10 @@ private slots:
         QVERIFY(task);
         QCOMPARE(task->kind(), Task::Kind::Build);
         QCOMPARE(task->state(), Task::State::Done);
-        QCOMPARE(task->title(), "16 components built");
+        QCOMPARE(task->title(), "15 components built");
         QCOMPARE(task->text(), "Built: virglrenderer, rutabaga_gfx, passt, QEMU, "
                                "vitrine-guest-tools, Mesa, Intel Media Driver, KWayland, KWin, "
-                               "wl-cross-domain-proxy, KPipeWire, Qt Base, KSvg, Kirigami, Mutter, "
+                               "wl-cross-domain-proxy, KPipeWire, Qt Base, KSvg, Kirigami, "
                                "Guest tools medium");
         QCOMPARE(m.focus(), "medium");
 
@@ -431,7 +430,6 @@ private slots:
         QCOMPARE(m.progress("kwin").state, State::Skipped);
         QCOMPARE(m.progress("kpipewire").state, State::Skipped);
         QCOMPARE(m.progress("qtbase").state, State::Skipped);
-        QCOMPARE(m.progress("mutter").state, State::Skipped);
         QCOMPARE(m.progress("medium").state, State::Skipped);
         QVERIFY(m.durations("mesa").isEmpty());
         QCOMPARE(m.focus(), "mesa");
