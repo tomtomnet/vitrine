@@ -9,7 +9,9 @@
 # branch that file names (a [BRANCH] and its serves=): it loads in the later
 # runtimes too.  BuildStream builds it in freedesktop-sdk's CI image
 # (rootless podman, flatpak/build-inside.sh); all but Mesa comes built from
-# freedesktop-sdk's cache, so a build compiles Mesa alone, 5 to 10 min.  It
+# freedesktop-sdk's cache, so a build compiles Mesa alone, 5 to 10 min.  The
+# cache keeps a commit's builds for some weeks only: a build that would
+# compile more stops, and branches.conf then moves to a newer commit.  It
 # goes into one OSTree repository as GL.default//BRANCH and //BRANCH-extra
 # for each runtime branch (Flathub installs both, and a sandbox takes
 # -extra), stamped with the build's time: flatpak replaces a commit only

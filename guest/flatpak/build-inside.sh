@@ -57,19 +57,59 @@ done
 git status --short
 
 # all but Mesa from freedesktop-sdk's cache, as its CI built them: else the
-# build would be the whole runtime's, hours long
+# build would be the whole runtime's, hours long.  Mesa's own elements (and
+# the image of it) are the only ones built: its LLVM, libclc and libdrm come
+# from the cache too.
+mesa_only='^(extensions/mesa/mesa|flatpak-images/mesa)'
+stale() {
+	die "freedesktop-sdk's cache no longer has its builds of release/$branch at ${commit:0:12} ($1): move guest/flatpak/branches.conf to a newer commit of it"
+}
 say "phase: looking for freedesktop-sdk's builds of $branch"
 show=$(bst --no-colors artifact show --deps all "$target")
-missing=$(printf '%s\n' "$show" | awk '/^ *not cached / { print $NF }' |
-	grep -v -e '^extensions/mesa/' -e '^flatpak-images/mesa' || true)
+missing=$(printf '%s\n' "$show" | awk '/^ *not cached / { print $NF }' | grep -v -E "$mesa_only" || true)
 if [ -n "$missing" ]; then
 	echo "not built in freedesktop-sdk's cache:"
 	printf '  %s\n' $missing
-	die "freedesktop-sdk's cache no longer has its builds of release/$branch at ${commit:0:12} ($(printf '%s\n' $missing | wc -l) missing, $(printf '%s\n' $missing | head -n 1) first): move guest/flatpak/branches.conf to a newer commit of it"
+	stale "$(printf '%s\n' $missing | wc -l) missing, $(printf '%s\n' $missing | head -n 1) first"
 fi
 
+# The cache's index outlives its files: an element it lists may still fail to
+# download, and BuildStream then builds it, and all it is built from.  So the
+# build stops at the first element it sets out to build that is not Mesa's.
 say "phase: building Mesa $mesa for $branch"
-bst --no-colors --max-jobs "$jobs" build --retry-failed "$target"
+bst_out=/tmp/bst-build.out stray=/tmp/bst-stray
+rm -f "$bst_out" "$stray"
+: > "$bst_out"
+PYTHONUNBUFFERED=1 bst --no-colors --max-jobs "$jobs" build --retry-failed "$target" >> "$bst_out" 2>&1 &
+bst_pid=$!
+# its output into the log as it comes; a build job's first line names its
+# element: "[--:--:--][1fc62893][   build:bootstrap/glibc.bst   ] START   ..."
+tail -n +1 -f --pid="$bst_pid" "$bst_out" | awk -v allow="$mesa_only" -v stray="$stray" -v pid="$bst_pid" '
+	{ print; fflush() }
+	match($0, /\]\[ *build:[^]]*\] START /) {
+		e = substr($0, RSTART, RLENGTH)
+		sub(/^\]\[ *build:/, "", e)
+		sub(/ *\] START $/, "", e)
+		if (e !~ allow) {
+			print e > stray
+			close(stray)
+			system("kill -TERM " pid)
+			exit
+		}
+	}' || true
+if [ -s "$stray" ]; then
+	# BuildStream ends its jobs on SIGTERM; then it goes, whatever it does
+	for _ in $(seq 60); do
+		kill -0 "$bst_pid" 2> /dev/null || break
+		sleep 0.5
+	done
+	kill -KILL "$bst_pid" 2> /dev/null || true
+	wait "$bst_pid" 2> /dev/null || true
+	stale "its files are gone: BuildStream set out to build $(cat "$stray")"
+fi
+rc=0
+wait "$bst_pid" || rc=$?
+[ "$rc" = 0 ] || die "bst build failed (status $rc)"
 rm -rf "/out/tree-$branch"
 bst --no-colors artifact checkout "$target" --directory "/out/tree-$branch"
 cat "/out/tree-$branch/metadata"
