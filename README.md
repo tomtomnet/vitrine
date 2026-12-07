@@ -136,7 +136,7 @@ files it changes, and the guest packages compile through ccache.
    `vm.args` beside it. Undo puts the lines back.
 3. **Guest tools** for Fedora 44 and 45 x86-64 guests, a medium for each
    release, for GNOME and KDE Plasma guests alike: each guest installs the
-   packages of its desktop. Both have the virtio-gpu driver, Mesa 26.2.6, KWin
+   packages of its desktop. Both have the virtio-gpu driver, Mesa 26.2.8, KWin
    (with the KWayland it is built against) and KPipeWire, Qt Base 6.11.2, KSvg
    and Kirigami, the nested desktop's session and proxy, and an agent: KWin
    and KPipeWire for Plasma 6.8.4, KSvg and Kirigami 6.32.0. Their Mesa has

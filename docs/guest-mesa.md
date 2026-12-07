@@ -296,7 +296,9 @@ submissions of several batch buffers, which the media driver may send to
 decode high resolutions on a GPU with two video engines, as an Arc Pro B50.
 
 Vitrine's guest tools carry their own copy of the Mesa patch, refreshed for
-26.2.3 (`guest/mesa/mesa-01-xe-native-context-plus-iris-upload-fix-26.2.3.patch`),
+26.2.3 and again for 26.2.7, whose double-free fix in `iris_bufmgr.c` sits in
+a block the patch removes
+(`guest/mesa/mesa-01-xe-native-context-plus-iris-upload-fix-26.2.7.patch`),
 with one change since October 2026: Xe buffers are created with
 `DRM_VIRTGPU_BLOB_FLAG_HINT_DEFER_MAPPING`, as i915's are, so each one is
 mapped into the VM's host-visible window at its first CPU mapping rather

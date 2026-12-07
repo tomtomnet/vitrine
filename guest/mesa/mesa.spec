@@ -81,8 +81,8 @@
 
 Name:           mesa
 Summary:        Mesa graphics libraries
-Version:        26.2.6
-Release:        2.xe%{?dist}
+Version:        26.2.8
+Release:        1.xe%{?dist}
 License:        MIT AND BSD-3-Clause AND SGI-B-2.0
 URL:            https://mesa3d.org
 
@@ -97,15 +97,16 @@ Source0:        https://archive.mesa3d.org/mesa-%{ver}.tar.xz
 # Fedora opts to ignore the optional part of clause 2 and treat that code as 2 clause BSD.
 Source1:        Mesa-MLAA-License-Clarification-Email.txt
 
-# vitrine's patches (the research's patches/mesa), on Fedora 45's 26.2.6 spec; the same spec builds for
+# vitrine's patches (the research's patches/mesa), on Fedora 45's 26.2.8 spec; the same spec builds for
 # Fedora 44 (the libclc requirement below is its one difference there that matters).
-# Xe native context (cmspam/xe-native-context-enablement a7b12b1, context refreshed for 26.2.3; it
-# applies to 26.2.6 as it is): includes the iris upload WC fix and the double VMA free fix.  xe blobs
+# Xe native context (cmspam/xe-native-context-enablement a7b12b1, context refreshed for 26.2.3, then for
+# 26.2.7, whose double-free fix in iris_bufmgr.c sits in a block the patch removes; it applies to 26.2.8
+# as it is, the same file as the Flatpak Mesa's): includes the iris upload WC fix and the double VMA free fix.  xe blobs
 # are created with DRM_VIRTGPU_BLOB_FLAG_HINT_DEFER_MAPPING (the research's 44f47f1, 2026-10-24), mapped
 # into the VMM's host-memory window at their first mmap instead of at creation.  Mapped at creation,
 # every buffer took a mapping and a prefault, even render targets the CPU never touches (a new 4K
 # buffer ~3 ms in the guest instead of 0.63), and the window capped a guest app at ~3.3 GB of GPU memory.
-Patch100:	mesa-01-xe-native-context-plus-iris-upload-fix-26.2.3.patch
+Patch100:	mesa-01-xe-native-context-plus-iris-upload-fix-26.2.7.patch
 Patch103:	mesa-radv-virtio-skip-non-amdgpu-contexts.patch
 Patch104:	mesa-iris-virtio-longer-bo-cache.patch
 Patch105:	mesa-radeonsi-virtio-longer-bo-cache.patch
@@ -464,7 +465,7 @@ rewrite_wrap_file paste
 rewrite_wrap_file rustc-hash
 %endif
 
-# vitrine's options: the native context of AMD and Intel GPUs, and every video codec (2.xe).  Fedora
+# vitrine's options: the native context of AMD and Intel GPUs, and every video codec (since 26.2.6-2.xe).  Fedora
 # builds with Mesa's default, all_free, which leaves out H.264, H.265 and VC-1: AMD guests had no
 # hardware decode or encode of them.  RPM Fusion's builds have them, as Debian's and Arch's Mesa do.
 %meson \
@@ -787,6 +788,12 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 %endif
 
 %changelog
+* Mon Dec 07 2026 vitrine <noreply@anthropic.com> - 26.2.8-1.xe
+- Fedora's 26.2.8 (Fedora 44's and 45's updates), whose spec changed only its
+  version: 26.2.6-2.xe was older than Fedora's Mesa, which a guest with the
+  repository but without the guest tools took in its place
+- the Xe native context patch refreshed for 26.2.7, as the Flatpak Mesa has it
+
 * Wed Nov 11 2026 vitrine <noreply@anthropic.com> - 26.2.6-2.xe
 - every video codec (video-codecs=all): H.264, H.265 and VC-1 too, which
   Fedora's Mesa leaves out (Mesa's default, all_free), as RPM Fusion's

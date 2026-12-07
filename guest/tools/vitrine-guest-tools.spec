@@ -2,7 +2,7 @@
 # exact version, and dnf takes an installed one of the same version as done.
 Name:           vitrine-guest-tools
 Version:        0.1.0
-Release:        53%{?dist}
+Release:        54%{?dist}
 Summary:        vitrine guest tools: patched virtio-gpu driver, settings and agent
 
 # the driver's sources (dkms/vendor, dkms/patches) are the kernel's: MIT
@@ -204,6 +204,9 @@ fi
 %dir %{_sharedstatedir}/%{name}
 
 %changelog
+* Mon Dec 07 2026 vitrine <noreply@anthropic.com> - 0.1.0-54
+- Mesa 26.2.8 (Fedora 44's and 45's updates), with the same patches
+
 * Fri Dec 04 2026 vitrine <noreply@anthropic.com> - 0.1.0-53
 - KWin, KWayland and KPipeWire for Plasma 6.8.4 (Fedora 44's and 45's updates
   since 2026-12-01), with the same sets as for 6.8.3 (KWin g28v4m, KWayland
