@@ -2,7 +2,7 @@
 # exact version, and dnf takes an installed one of the same version as done.
 Name:           vitrine-guest-tools
 Version:        0.1.0
-Release:        54%{?dist}
+Release:        55%{?dist}
 Summary:        vitrine guest tools: patched virtio-gpu driver, settings and agent
 
 # the driver's sources (dkms/vendor, dkms/patches) are the kernel's: MIT
@@ -204,6 +204,11 @@ fi
 %dir %{_sharedstatedir}/%{name}
 
 %changelog
+* Wed Dec 09 2026 vitrine <noreply@anthropic.com> - 0.1.0-55
+- the tools' own package is locked at its version too, as their builds are:
+  with vitrine's package repository added, a dnf upgrade no longer puts the
+  repository's build of it (a release with .vpN) in the medium's place
+
 * Mon Dec 07 2026 vitrine <noreply@anthropic.com> - 0.1.0-54
 - Mesa 26.2.8 (Fedora 44's and 45's updates), with the same patches
 

@@ -479,6 +479,12 @@ QByteArray commandLine(const QString &command, qint64 id)
            '\n';
 }
 
+bool sameTools(const QString &a, const QString &b)
+{
+    static const QRegularExpression repoBuild(QStringLiteral("\\.vp[0-9]+$"));
+    return QString(a).remove(repoBuild) == QString(b).remove(repoBuild);
+}
+
 State evaluate(const Inputs &in)
 {
     if (!in.running) {
@@ -490,7 +496,7 @@ State evaluate(const Inputs &in)
             return State::NotInstalled;
         }
         if (in.remembered == State::Installed && in.medium.isValid() &&
-            !in.rememberedTools.isEmpty() && in.rememberedTools != in.medium.tools) {
+            !in.rememberedTools.isEmpty() && !sameTools(in.rememberedTools, in.medium.tools)) {
             return State::UpdateAvailable;
         }
         return State::Unknown;
@@ -536,7 +542,7 @@ State evaluate(const Inputs &in)
             return State::KwinMismatch;
         }
         if (in.medium.isValid() &&
-            (in.medium.tools != r.tools ||
+            (!sameTools(in.medium.tools, r.tools) ||
              (!r.installedMedium.isEmpty() && r.installedMedium != in.medium.mediumId))) {
             return State::UpdateAvailable;
         }

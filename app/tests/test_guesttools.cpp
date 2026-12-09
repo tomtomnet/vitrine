@@ -578,6 +578,15 @@ private slots:
         in.report.installedMedium = medium.mediumId;
         in.report.tools = "0.0.9-1.fc44";
         QCOMPARE(evaluate(in), State::UpdateAvailable);
+        /* the medium's build from vitrine's package repository: the same tools */
+        in.report.tools = medium.tools + ".vp2";
+        QCOMPARE(evaluate(in), State::Installed);
+        in.report.tools = "0.0.9-1.fc44.vp2";
+        QCOMPARE(evaluate(in), State::UpdateAvailable);
+        QVERIFY(sameTools("0.1.0-54.fc45.vp2", "0.1.0-54.fc45"));
+        QVERIFY(sameTools("0.1.0-54.fc45.vp2", "0.1.0-54.fc45.vp3"));
+        QVERIFY(!sameTools("0.1.0-54.fc45", "0.1.0-55.fc45"));
+        QVERIFY(!sameTools("0.1.0-54.fc45.vpx", "0.1.0-54.fc45"));
         in.medium = {};                             // no medium built: nothing to compare
         QCOMPARE(evaluate(in), State::Installed);
         in.medium = medium;
@@ -603,6 +612,9 @@ private slots:
         QCOMPARE(evaluate(off), State::Unknown);
         off.rememberedTools = "0.0.9-1.fc44";
         QCOMPARE(evaluate(off), State::UpdateAvailable);
+        off.rememberedTools = medium.tools + ".vp1";
+        QCOMPARE(evaluate(off), State::Unknown);
+        off.rememberedTools = "0.0.9-1.fc44";
         off.pending = Pending::Bootstrap;
         QCOMPARE(evaluate(off), State::Pending);
 

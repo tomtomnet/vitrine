@@ -38,8 +38,10 @@
 #     contexts, in place of Flathub's for the runtimes the guest has, and
 #     for those installed later (libexec/flatpak-gl); --uninstall brings
 #     Flathub's back
-# then keeps Mesa, the Intel media driver, KWin, KWayland, KPipeWire and the
-# proxy at those versions (dnf versionlock), and with vitrine's KWin Qt Base (that KWin is built
+# then keeps the tools themselves, Mesa, the Intel media driver, KWin,
+# KWayland, KPipeWire and the proxy at those versions (dnf versionlock: the
+# same builds in vitrine's package repository, a release with .vpN, are not
+# taken by a dnf upgrade either), and with vitrine's KWin Qt Base (that KWin is built
 # against its private API), KSvg and Kirigami (as the research's dev install
 # keeps them).  With vitrine's KWin, Fedora's Plasma stays at the version
 # that KWin is built for too (its packages installed at that version):
@@ -783,7 +785,7 @@ want+=("${mesa[@]}" "${media_driver[@]}" "${kwin_pkgs[@]}" "${kwayland_pkgs[@]}"
 lock_installed() {
 	local p names
 	locks=() held=() held_kf=()
-	for p in "${mesa[@]}" "${media_driver[@]}" "${kwin_pkgs[@]}" "${kwayland_pkgs[@]}" "${kpipewire_pkgs[@]}" "${proxy_pkgs[@]}" \
+	for p in vitrine-guest-tools "${mesa[@]}" "${media_driver[@]}" "${kwin_pkgs[@]}" "${kwayland_pkgs[@]}" "${kpipewire_pkgs[@]}" "${proxy_pkgs[@]}" \
 	         "${qt_locked[@]}" "${kf_locked[@]}"; do
 		locks+=("$(rpm -q --qf '%{NAME}=%{EPOCHNUM}:%{VERSION}-%{RELEASE}' "$p")")
 	done

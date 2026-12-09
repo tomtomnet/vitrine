@@ -277,6 +277,9 @@ struct Inputs {
     QString rememberedTools;
 };
 State evaluate(const Inputs &in);
+/* Whether two version-releases of the tools are one build: vitrine's package
+   repository publishes a medium's builds with .vpN after the release */
+bool sameTools(const QString &a, const QString &b);
 /*
  * The VM's own screen shows something to look at - the guest's login
  * screen or its console - as its agent says.  An older agent does not say:
