@@ -41,6 +41,7 @@
 #   guest/build-rpms.sh [--force] [--verbose] [PACKAGE...]  (default: all of
 #                       them that are built for FEDORA_RELEASE)
 #   guest/build-rpms.sh --print-inputs [PACKAGE...]
+#   guest/build-rpms.sh --print-inputs-list PACKAGE
 #   guest/build-rpms.sh --print-deps
 #
 # A package is built again only when its inputs changed (its directory here,
@@ -59,6 +60,7 @@
 #   --print-inputs  print "PACKAGE HASH" for each package: the hash of its
 #                   inputs, which its build records in PACKAGE/.inputs (and
 #                   the lines it sums up in PACKAGE/.inputs.list)
+#   --print-inputs-list  print those lines, for published.sh's downloads
 #   --print-deps    tell what the build needs that is missing, then stop
 #                   (status 1 if something is)
 #
@@ -151,6 +153,7 @@ for a in "$@"; do
 	--force) force=1 ;;
 	-v|--verbose) verbose=1 ;;
 	--print-inputs) action=print-inputs ;;
+	--print-inputs-list) action=print-inputs-list ;;
 	--print-deps) action=print-deps ;;
 	-h|--help) usage; exit 0 ;;
 	-*) echo "unknown argument $a (see --help)" >&2; exit 2 ;;
@@ -249,6 +252,11 @@ if [ "$action" = print-inputs ]; then
 	for t in "${targets[@]}"; do
 		echo "$t $(inputs_hash "$t")"
 	done
+	exit 0
+fi
+if [ "$action" = print-inputs-list ]; then
+	[ ${#targets[@]} = 1 ] || { echo "--print-inputs-list takes one package" >&2; exit 2; }
+	inputs_lines "${targets[0]}"
 	exit 0
 fi
 # a package is built against the builds of its deps' sources now: this

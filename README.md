@@ -149,10 +149,14 @@ files it changes, and the guest packages compile through ccache.
    Preferences) shows the guest tools of one release in full (at first the
    newest one the VMs run; a VM's Install Guest Tools… its own) and the other
    releases by their medium: selecting one shows that release's instead. It
-   builds those of the release shown, in a Fedora container of that release
-   with rootless podman, then makes the medium VMs install them from: 40 to
-   70 minutes the first time (Mesa ~15-25 min, Qt Base ~15, KWin ~10,
-   Kirigami ~3, the proxy, KWayland, KPipeWire and
+   gets those of the release shown, then makes the medium VMs install them
+   from. A package whose sources (spec, patches, build scripts) are the ones
+   [vitrine's package repository](https://github.com/tomtomnet/vitrine-packages)
+   built is downloaded from it, its signatures checked (`guest/published.sh`;
+   `PUBLISHED=` empty in vitrine's environment turns this off). Others, such
+   as a package changed here, build in a Fedora container of that release
+   with rootless podman: 40 to 70 minutes for all of them (Mesa ~15-25 min,
+   Qt Base ~15, KWin ~10, Kirigami ~3, the proxy, KWayland, KPipeWire and
    KSvg ~2 each, tools ~1; the Mesa for Flatpak apps, below, once for every
    release: its downloads, then ~5-10), up to 10 GiB of memory.
    Mesa, Qt Base, KWin and the Mesa for Flatpak apps wait until that much is

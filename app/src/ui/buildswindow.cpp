@@ -723,10 +723,12 @@ void BuildsWindow::refreshItem(const QString &id)
     case State::Built:
     case State::UpToDate:
     case State::Restored:
+    case State::Downloaded:
         if (running) {
-            text = p.state == State::Built      ? tr("Built")
-                   : p.state == State::Restored ? tr("Its build before, brought back")
-                                                : tr("Up to date");
+            text = p.state == State::Built        ? tr("Built")
+                   : p.state == State::Restored   ? tr("Its build before, brought back")
+                   : p.state == State::Downloaded ? tr("Downloaded: vitrine's build of the same sources")
+                                                  : tr("Up to date");
         }
         break;
     case State::Idle:

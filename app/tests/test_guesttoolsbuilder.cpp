@@ -841,6 +841,55 @@ private slots:
         QCOMPARE(read(guest + "/rpms-args").count('\n'), 3);
     }
 
+    /* guest/published.sh where the tree has it: vitrine's published build
+       downloaded, with no wait for memory; else (status 3) the build, after
+       the wait */
+    void takesPublishedBuilds()
+    {
+        const QString guest = guestDir("published-guest");
+        QVERIFY(write(guest + "/published.sh",
+                      "#!/bin/bash\n"
+                      "echo \"$*\" >> \"$(dirname \"$0\")/published-args\"\n"
+                      "[ \"$1\" = --no-build ] || exit 2\n"
+                      "if [ \"$2\" = kwin ]; then\n"
+                      "  mkdir -p \"$RPMS_DIR/kwin\"\n"
+                      "  echo 'vitrine-build: phase: downloading 5 packages'\n"
+                      "  echo \"vitrine-build: downloaded: $RPMS_DIR/kwin\"\n"
+                      "  exit 0\n"
+                      "fi\n"
+                      "echo \"vitrine-build: phase: vitrine's package repository has no build of these inputs\"\n"
+                      "exit 3\n",
+                      true));
+        const QString meminfo = m_tmp.filePath("meminfo-published");
+        QVERIFY(write(meminfo, this->meminfo(20480, 1000)));
+        GuestToolsBuilder b;
+        setUp(b, guest, "published");
+        b.setMeminfo(meminfo);
+        QSignalSpy done(&b, &GuestToolsBuilder::packageDone);
+        QSignalSpy finished(&b, &GuestToolsBuilder::finished);
+
+        b.start(QStringList{"tools", "mesa", "kwin"});
+        /* the tools built, Mesa's build waits for its memory */
+        QTRY_VERIFY_WITH_TIMEOUT(b.isWaiting() || !finished.isEmpty(), 20000);
+        QVERIFY(b.isWaiting());
+        QCOMPARE(read(guest + "/published-args"), "--no-build tools\n--no-build mesa\n");
+        QCOMPARE(read(guest + "/rpms-args"), "--verbose tools\n");
+        b.proceed();
+        /* KWin downloaded, low as the memory is */
+        QTRY_VERIFY_WITH_TIMEOUT(!finished.isEmpty(), 20000);
+        QCOMPARE(finished[0][0].toString(), "");
+        QCOMPARE(read(guest + "/published-args"), "--no-build tools\n--no-build mesa\n--no-build kwin\n");
+        QCOMPARE(read(guest + "/rpms-args"), "--verbose tools\n--verbose mesa\n");
+        QCOMPARE(done.size(), 3);
+        QCOMPARE(done[0][0].toString(), "tools");
+        QCOMPARE(done[0][2].toBool(), false);
+        QCOMPARE(done[1][0].toString(), "mesa");
+        QCOMPARE(done[1][2].toBool(), false);
+        QCOMPARE(done[2][0].toString(), "kwin");
+        QCOMPARE(done[2][2].toBool(), true);
+        QVERIFY(b.log().contains("no build of these inputs"));
+    }
+
     /* The steps asked for, in their order; each package told once there */
     void buildsTheStepsAsked()
     {
@@ -863,6 +912,7 @@ private slots:
         QCOMPARE(done.size(), 2);
         QCOMPARE(done[0][0].toString(), "kwin");
         QCOMPARE(done[0][1].toBool(), false);
+        QCOMPARE(done[0][2].toBool(), false);
         QCOMPARE(done[1][0].toString(), "tools");
         /* no medium among them: none made */
         QVERIFY(built.isEmpty());

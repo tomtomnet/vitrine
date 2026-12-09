@@ -46,6 +46,7 @@ public:
         Built,
         UpToDate,       // built already: nothing done
         Restored,       // the build before brought back: nothing compiled
+        Downloaded,     // vitrine's published build of the same inputs: nothing compiled
         Failed,
         Stopped,
         Skipped,        // not built: one before it failed

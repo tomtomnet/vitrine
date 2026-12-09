@@ -71,7 +71,8 @@ GuestToolsBuilder::Line GuestToolsBuilder::Line::parse(const QString &text)
     static const QRegularExpression section("^Executing\\(%(\\w+)\\)");
     static const QList<std::pair<QString, Kind>> kinds = {
         {"building: ", Building}, {"phase: ", Phase},     {"up to date: ", UpToDate},
-        {"built: ", Built},       {"restored: ", Restored}, {"missing: ", Missing},
+        {"built: ", Built},       {"restored: ", Restored}, {"downloaded: ", Downloaded},
+        {"missing: ", Missing},
         {"install: ", Install},   {"warning: ", Warning},   {"error: ", Error},
     };
     QString line = text;
@@ -648,8 +649,11 @@ void GuestToolsBuilder::next()
 
     setPhase({}, Counting::None);
     m_restored = false;
+    m_downloaded = false;
+    /* a download takes no memory to speak of: no wait for it */
+    m_tryPublished = step.name != "medium" && QFileInfo::exists(m_guest + "/published.sh");
     emit stepStarted(m_index + 1, int(m_plan.size()), step.text);
-    if (step.heavy) {
+    if (step.heavy && !m_tryPublished) {
         checkMemory();
         return;
     }
@@ -742,8 +746,13 @@ void GuestToolsBuilder::run()
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     QStringList args;
 
+    /* vitrine's published build of the same inputs when its package
+       repository has one (guest/published.sh), else the build here */
     if (step.name == "medium") {
         args << m_guest + "/build-medium.sh";
+    } else if (m_tryPublished) {
+        args << m_guest + "/published.sh" << "--no-build"
+             << (isFlatpak ? QStringLiteral("flatpak") : step.name);
     } else if (isFlatpak) {
         args << m_guest + "/build-flatpak.sh" << "--verbose";
     } else {
@@ -915,6 +924,9 @@ void GuestToolsBuilder::handleLine(const QString &text)
     case Line::Restored:
         m_restored = true;
         break;
+    case Line::Downloaded:
+        m_downloaded = true;
+        break;
     case Line::Building:
     case Line::UpToDate:
     case Line::Built:
@@ -943,6 +955,18 @@ void GuestToolsBuilder::stepDone(int code, bool crashed)
         finish(tr("Stopped"), true);
         return;
     }
+    /* none published of these inputs: the build, after the memory it takes */
+    if (m_tryPublished && code == 3 && !crashed) {
+        m_tryPublished = false;
+        m_error.clear();
+        setPhase({}, Counting::None);
+        if (m_plan.at(m_index).heavy) {
+            checkMemory();
+        } else {
+            run();
+        }
+        return;
+    }
     if (code != 0 || crashed) {
         QString error = !m_missing.isEmpty() ? tr("Build dependencies are missing")
                         : !m_error.isEmpty() ? m_error
@@ -959,7 +983,7 @@ void GuestToolsBuilder::stepDone(int code, bool crashed)
             return;
         }
     } else {
-        emit packageDone(m_plan.at(m_index).name, m_restored);
+        emit packageDone(m_plan.at(m_index).name, m_restored, m_downloaded);
     }
     next();
 }

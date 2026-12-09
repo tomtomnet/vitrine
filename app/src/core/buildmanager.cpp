@@ -396,9 +396,11 @@ void BuildManager::build(const QStringList &ids, bool clean)
             }
         });
         connect(m_tools, &GuestToolsBuilder::packageDone, this,
-                [this, guestPart](const QString &id, bool restored) {
+                [this, guestPart](const QString &id, bool restored, bool downloaded) {
             if (guestPart() && m_part.contains(id)) {
-                componentDone(id, restored ? State::Restored : State::Built);
+                componentDone(id, downloaded ? State::Downloaded
+                                  : restored ? State::Restored
+                                             : State::Built);
             }
         });
         connect(m_tools, &GuestToolsBuilder::finished, this, [this, guestPart](const QString &error) {
@@ -623,7 +625,7 @@ void BuildManager::finishRun(const QString &error, bool stopped)
         QStringList built;
         for (const QString &id : std::as_const(m_queue)) {
             const State state = m_progress.value(id).state;
-            if (state == State::Built || state == State::Restored) {
+            if (state == State::Built || state == State::Restored || state == State::Downloaded) {
                 built << component(id).title;
             }
         }

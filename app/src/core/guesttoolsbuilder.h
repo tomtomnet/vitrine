@@ -58,6 +58,7 @@ public:
             UpToDate,
             Built,
             Restored,       // vitrine-build: restored: DIRECTORY, the build before kept
+            Downloaded,     // vitrine-build: downloaded: DIRECTORY, vitrine's published build
             Missing,
             Install,
             Warning,
@@ -248,9 +249,10 @@ signals:
     void built();
     /* A medium is another than the one seen last (checkMedium()), or gone */
     void mediumChanged();
-    /* A package of a step is there: built, or the build before it brought
-       back (@restored) */
-    void packageDone(const QString &package, bool restored);
+    /* A package of a step is there: built, the build before it brought back
+       (@restored), or vitrine's published build of its inputs downloaded
+       (@downloaded: guest/published.sh) */
+    void packageDone(const QString &package, bool restored, bool downloaded);
 
 private:
     enum class Counting { None, Dnf, Compile };
@@ -302,4 +304,8 @@ private:
     QString m_error;            // the scripts' last error line
     QString m_failure;
     bool m_restored = false;    // the step's package was brought back, not built
+    bool m_downloaded = false;  // the step's package was downloaded, not built
+    /* the step runs guest/published.sh --no-build first: vitrine's published
+       build, else status 3 and then the build (after the memory wait) */
+    bool m_tryPublished = false;
 };

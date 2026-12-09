@@ -16,9 +16,9 @@ else()
     set(vitrine_guest "\${CMAKE_INSTALL_PREFIX}/${VITRINE_GUEST_DESTINATION}")
 endif()
 install(CODE "file(REMOVE_RECURSE \"\$ENV{DESTDIR}${vitrine_guest}\")")
-install(PROGRAMS build-rpms.sh build-flatpak.sh build-medium.sh rpm-build-inside.sh
+install(PROGRAMS build-rpms.sh build-flatpak.sh build-medium.sh rpm-build-inside.sh published.sh
     DESTINATION ${VITRINE_GUEST_DESTINATION})
-install(FILES components.conf DESTINATION ${VITRINE_GUEST_DESTINATION})
+install(FILES components.conf packages-key.asc DESTINATION ${VITRINE_GUEST_DESTINATION})
 # Every package's folder, as components.conf names them (spec=FOLDER/...): a
 # list of its own here left the proxy and KPipeWire out of every installation
 # until 2026-10-15, and its media came out without them (no nested desktop).
@@ -48,7 +48,8 @@ install(DIRECTORY ${vitrine_guest_packages} DESTINATION ${VITRINE_GUEST_DESTINAT
 # host's, its corrections capped (tests/guest-clock.sh), and the installer's
 # move of a guest's KDE Frameworks to the medium's release (tests/kf-move.sh)
 # and its choice of the Intel media driver (tests/media-driver.sh), and its
-# version locks, the tools' own package's too (tests/locks.sh)
+# version locks, the tools' own package's too (tests/locks.sh), and
+# vitrine's published builds in place of builds here (tests/published.sh)
 if(BUILD_TESTING)
     add_test(NAME nestedsession COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/nested-session.sh)
     add_test(NAME gpuchecklead COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/gpu-check-lead.sh)
@@ -57,4 +58,5 @@ if(BUILD_TESTING)
     add_test(NAME kfmove COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/kf-move.sh)
     add_test(NAME mediadriver COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/media-driver.sh)
     add_test(NAME guestlocks COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/locks.sh)
+    add_test(NAME publishedbuilds COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/published.sh)
 endif()

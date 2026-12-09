@@ -442,10 +442,12 @@ Status status(const BuildManager &m, const QString &id)
     case State::Built:
     case State::UpToDate:
     case State::Restored:
+    case State::Downloaded:
         if (running) {
-            s.text = p.state == State::Built      ? QString("Built")
-                     : p.state == State::Restored ? QString("Its build before, brought back")
-                                                  : QString("Up to date");
+            s.text = p.state == State::Built        ? QString("Built")
+                     : p.state == State::Restored   ? QString("Its build before, brought back")
+                     : p.state == State::Downloaded ? QString("Downloaded: vitrine's build of the same sources")
+                                                    : QString("Up to date");
         }
         break;
     case State::Idle:
