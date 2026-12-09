@@ -591,7 +591,7 @@ private slots:
         QCOMPARE(q4.size(), 1);
         QCOMPARE(q4.first().name(), "qtbase-wayland-shm-reuse-pools-v3.patch");
         QVERIFY(Builds::subject(Builds::find(all, "host-qtbase"), q4.first()).startsWith("Qt Wayland: a resized window"));
-        QCOMPARE(Builds::source(svg).revision, "a3b1dd3c460cc2e9e6fcdd4a5680bed23fb3d780");
+        QCOMPARE(Builds::source(svg).revision, "d3cebfa616bbbd46edfa0ef851d2ceba22a0366b");
     }
 
     void parsing()
@@ -714,6 +714,16 @@ private slots:
         QCOMPARE(b.package, "qt6-qtbase");
         QCOMPARE(b.sourceEvr(), "6.11.2-3.fc44");
         QCOMPARE(b.buildroot.value("glibc"), "2.43-3.fc44");
+        /* the release since 2026-12-09: N.1.TAG */
+        QVERIFY(write(qt + "/6.11.2-4.1.q4.fc45/build.conf",
+                      "package=qt6-qtbase\nevr=6.11.2-4.1.q4.fc45\nversion=6.11.2\nset=q4\ntag=q4\n"
+                      "built=2026-12-09T12:00:00Z\n"
+                      "rpm=qt6-qtbase x86_64 q2 qt6-qtbase/qt6-qtbase-6.11.2-4.1.q4.fc45.x86_64.rpm\n"));
+        const QList<Build> both = builds(qt);
+        QCOMPARE(both.size(), 2);
+        for (const Build &x : both) {
+            QCOMPARE(x.sourceEvr(), x.evr.endsWith("fc45") ? "6.11.2-4.fc45" : "6.11.2-3.fc44");
+        }
 
         const Record r = Record::of(list[1], QDateTime(QDate(2026, 10, 14), QTime(21, 0), QTimeZone::UTC),
                                     kwin().against);

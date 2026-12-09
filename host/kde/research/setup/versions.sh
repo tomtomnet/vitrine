@@ -31,7 +31,7 @@ GUEST_PLASMA_COPR=@kdesig/kde-beta
 
 # Our KDE builds, per machine: the packages patched, and the patch set for each version of them
 # (patches/PACKAGE/sets/SERIES.series): kde_set_for ROLE PACKAGE VERSION -> "SERIES TAG [EXCLUDED...]".
-# TAG goes into the RPM release (N.TAG); the excluded patches' names start with these numbers. 6.8.0
+# TAG goes into the RPM release (N.1.TAG; N.TAG before 2026-12-09); the excluded patches' names start with these numbers. 6.8.0
 # drops guest KWin's 0033, fixed upstream (findings/host-set-6.8.0-plan.md); the host's hl becomes h18.
 # The desktop (2026-10-12): host KWin hl on Plasma 6.7.91; guests KWin g21a + KPipeWire k2. Since
 # 2026-10-13 setup builds guest KWin g21b = g21a + 0046 (the nested window follows the host's scale,

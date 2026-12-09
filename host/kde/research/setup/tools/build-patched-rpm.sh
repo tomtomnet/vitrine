@@ -3,7 +3,10 @@
 # Runs inside a fedora container: RPMs from a source RPM with a patch set of ours added after the spec's
 # own patches (the spec must %autosetup -p1, as Fedora's KDE specs do). Generalizes build/kwin/build68.sh.
 #   build-patched-rpm.sh SRPM PATCHDIR TAG OUTDIR
-#     PATCHDIR  *.patch applied in name order;  TAG  Release N%{?dist} -> N.TAG%{?dist}
+#     PATCHDIR  *.patch applied in name order;  TAG  Release N%{?dist} -> N.1.TAG%{?dist}
+# The .1 (2026-12-09, vitrine's guest specs have it too): a numeric segment sorts above Fedora's own N%{?dist}
+# whatever the tag's letters - N.TAG did only for tags after "fc" (N.f1.fc45 < N.fc45: dnf took Fedora's
+# Kirigami over our f1 from vitrine's host repository); Fedora's N+1 still sorts above it.
 set -euo pipefail
 srpm=$(realpath "$1") set=$(realpath "$2") tag=$3 out=$4
 top=/tmp/rpmbuild-$tag
@@ -31,7 +34,7 @@ python3 - "$spec" "$tag" "$patches" <<'PY'
 import re, sys
 spec, tag, patches = sys.argv[1:4]
 s = open(spec).read()
-s, k = re.subn(r'^(Release:\s*)(\d+)(%\{\?dist\})', lambda m: f'{m.group(1)}{m.group(2)}.{tag}{m.group(3)}', s, count=1, flags=re.M)
+s, k = re.subn(r'^(Release:\s*)(\d+)(%\{\?dist\})', lambda m: f'{m.group(1)}{m.group(2)}.1.{tag}{m.group(3)}', s, count=1, flags=re.M)
 if k != 1:
     sys.exit("no 'Release: N%{?dist}' line")
 if patches:

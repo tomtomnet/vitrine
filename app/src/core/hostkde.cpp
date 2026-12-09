@@ -705,7 +705,9 @@ Build::Rpm Build::rpm(const QString &name) const
     return {};
 }
 
-/* @evr without the set's tag in its release: what the source package had */
+/* @evr without the set's tag in its release: what the source package had.
+   N.1.TAG since 2026-12-09 (the .1 sorts it above Fedora's N, whatever the
+   tag's letters), N.TAG before: the .1 goes with the tag */
 static QString untagged(const QString &evr, const QString &tag)
 {
     const QString version = evr.section('-', 0, -2);
@@ -719,6 +721,9 @@ static QString untagged(const QString &evr, const QString &tag)
     if (at > 0) {
         QStringList kept = parts;
         kept.removeAt(at);
+        if (at == 2 && kept.at(1) == "1") {
+            kept.removeAt(1);
+        }
         rel = kept.join('.');
     }
     return version + '-' + rel;

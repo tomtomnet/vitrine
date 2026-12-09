@@ -232,8 +232,8 @@ sudo rm -f /etc/user-tmpfiles.d/vitrine-host-kwin.conf /etc/environment.d/vitrin
 ## `research/`: the research's recipe, pinned
 
 A copy of what `kde-rpms.sh` reads in the research's repository
-(virtio-gpu-desktop) at commit `a3b1dd3c460cc2e9e6fcdd4a5680bed23fb3d780`
-(2026-12-03), in its layout (the container mounts the folder as `/repo`),
+(virtio-gpu-desktop) at commit `d3cebfa616bbbd46edfa0ef851d2ceba22a0366b`
+(2026-12-09), in its layout (the container mounts the folder as `/repo`),
 byte for byte and with its files' modes: the scripts, the host sets of the
 four packages (`kde_set_for host ...` in `setup/versions.sh`) and the
 patches they name, and the run-time switches of KWin's patches
@@ -313,9 +313,9 @@ installing.
 | `e1c33999e3ea401a4a5d4017023d34d85962c318c993e3bf5804799baa2ab3b3` | `patches/qtbase/sets/q4.series` |
 | `475c0f28931454124716683c6c068a173fefc458d5d28a00c28961a629b086f2` | `setup/lib.sh` |
 | `761707846b55e70bac195d24e30520ca5c7b96164c0ce45b113317fc13150deb` | `setup/paths.sh` |
-| `fa2026f1f4b365859cf919667685f23bb7d6988ec8906dbdf2c8831428750182` | `setup/tools/build-patched-rpm.sh` |
+| `2a87161f928d86b24cb831ab2af192d1c8c39ca327d43ab7862537d72e05d66b` | `setup/tools/build-patched-rpm.sh` |
 | `044bf5dc522dc2ae268ae734bf0389569eff2ef095f2ddd48ddd270488656bdb` | `setup/tools/kde-rpms.sh` |
-| `e527366c3382150971ab65d326c15b2e4ce42aae049501583804bb9dc5b4d7c5` | `setup/versions.sh` |
+| `6add4ed482a43d69d77a64139c755bf9c7cafb9c494921207400b9cd1e270550` | `setup/versions.sh` |
 | `19cf4324887903cc1185fc8dc83d38bb9e97176a36ef8ed9506611be4f6e1ddf` | `src/host-config/kwin-active-window-candidate.conf` |
 | `cf647e7f955d60ec6cae1ee58196b94d939996df44697f9e479023921bbe1f91` | `src/host-config/kwin-animation-start-step.conf` |
 | `ebb40936ea5b94c0970194727a29954e954780bc5b7817421e79fc5ee9d04911` | `src/host-config/kwin-empty-render-not-content.conf` |
@@ -329,7 +329,7 @@ When the research's recipe moves (`r` its repository, `c` the commit, `v`
 this folder), take it again as it is, the sets' patches with it:
 
 ```sh
-r=~/Documents/virtio-gpu-desktop c=a3b1dd3c v=~/Documents/vitrine/host/kde/research
+r=~/Documents/virtio-gpu-desktop c=d3cebfa6 v=~/Documents/vitrine/host/kde/research
 rm -rf "$v" && mkdir -p "$v/setup/tools" "$v/src/host-config"
 for f in setup/lib.sh setup/paths.sh setup/versions.sh setup/tools/kde-rpms.sh \
 	setup/tools/build-patched-rpm.sh \
