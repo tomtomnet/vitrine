@@ -49,7 +49,9 @@ install(DIRECTORY ${vitrine_guest_packages} DESTINATION ${VITRINE_GUEST_DESTINAT
 # move of a guest's KDE Frameworks to the medium's release (tests/kf-move.sh)
 # and its choice of the Intel media driver (tests/media-driver.sh), and its
 # version locks, the tools' own package's too (tests/locks.sh), and
-# vitrine's published builds in place of builds here (tests/published.sh)
+# vitrine's published builds in place of builds here (tests/published.sh),
+# and the nested KWin's socket under the name the session gives the
+# clipboard and the stats overlay (tests/nested-socket.sh)
 if(BUILD_TESTING)
     add_test(NAME nestedsession COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/nested-session.sh)
     add_test(NAME gpuchecklead COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/gpu-check-lead.sh)
@@ -59,4 +61,5 @@ if(BUILD_TESTING)
     add_test(NAME mediadriver COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/media-driver.sh)
     add_test(NAME guestlocks COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/locks.sh)
     add_test(NAME publishedbuilds COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/published.sh)
+    add_test(NAME nestedsocket COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/nested-socket.sh)
 endif()

@@ -6,15 +6,19 @@ wl-cross-domain-proxy (guest/proxy) over virtio-gpu cross-domain.
 
 These files are the research's crosvm-desktop session
 (`~/Documents/virtio-gpu-desktop`, `src/crosvm-desktop/host-package/guest/files`
-at commit 9ecac74: KWin's lone-frame lead 1000 µs on every host, guest tools
-0.1.0-44; before it 5eee06a: the proxy's statistics in the journal only,
-0.1.0-36; before that 97e4f0d: no input method for the nested KWin, 0.1.0-33).
+at commit 5002feba: the clipboard and the stats overlay reach the nested KWin
+through `$XDG_RUNTIME_DIR/crosvm-desktop-guest`, a link the wrapper makes to
+the socket KWin 6.8 picked (wayland-1, where the session said wayland-0),
+guest tools 0.1.0-56; before it 9ecac74: KWin's lone-frame lead 1000 µs on
+every host, 0.1.0-44; before that 5eee06a: the proxy's statistics in the
+journal only, 0.1.0-36; before that 97e4f0d: no input method for the nested KWin, 0.1.0-33).
 `UPSTREAM.sha256` has their hashes there: `sha256sum -c UPSTREAM.sha256` fails
 only for the files changed below. The research's commits between b973b6b (the
 version taken first) and 97e4f0d took vitrine's changes to `session` below in
 their own words (the session's end when the host does not answer, the VT left
 to the kernel); vitrine keeps its own, so 97e4f0d's input method change,
-5eee06a's journal mode and 9ecac74's lead are the only ones taken from them.
+5eee06a's journal mode, 9ecac74's lead and 5002feba's socket name are the
+only ones taken from them.
 
 | file | installed as |
 |---|---|

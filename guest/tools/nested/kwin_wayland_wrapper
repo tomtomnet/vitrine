@@ -15,6 +15,28 @@ if [ "${CROSVM_DESKTOP_SESSION:-0}" = 1 ] && [ -n "${CROSVM_DESKTOP_HOST_DISPLAY
     if [ "${CROSVM_DESKTOP_FULLSCREEN:-0}" = 1 ]; then
         set -- "$@" --fullscreen=1
     fi
+    # This KWin's socket under a fixed name, $XDG_RUNTIME_DIR/crosvm-desktop-guest (a link): the session's proxy reaches
+    # the nested desktop's clipboard through it and its stats overlay draws on it. The real wrapper picks the socket's
+    # name itself, the first free one (KWin 6.7: from wayland-0; 6.8: from wayland-1), and takes no name for it - the
+    # session said wayland-0, so since the 6.8 move (2026-11-03) the clipboard crossed in neither direction (the user,
+    # 2026-12-12). The name is read from KWin's command line once the wrapper (this process, after exec) has started it.
+    if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+        wrapper=$$
+        (
+            i=0
+            while [ "$i" -lt 600 ]; do
+                for k in $(pgrep -P "$wrapper" -x kwin_wayland 2> /dev/null); do
+                    name=$(tr '\0' '\n' < "/proc/$k/cmdline" 2> /dev/null | sed -n '/^--socket$/{n;p;q}')
+                    if [ -n "$name" ] && [ -S "$XDG_RUNTIME_DIR/$name" ]; then
+                        ln -sfn "$name" "$XDG_RUNTIME_DIR/crosvm-desktop-guest"
+                        exit 0
+                    fi
+                done
+                sleep 0.1
+                i=$((i + 1))
+            done
+        ) > /dev/null 2>&1 < /dev/null &
+    fi
     # KWin settings of the guest's environment that this session's KWin should not
     # get (tuned for a VM display, not for a nested one): CROSVM_DESKTOP_KWIN_UNSET
     for v in ${CROSVM_DESKTOP_KWIN_UNSET:-}; do

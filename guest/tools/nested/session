@@ -166,13 +166,14 @@ fi
 # first frame (KWin renders it ARGB without saying it is opaque)
 [ "$CROSVM_DESKTOP_OPAQUE" = 1 ] && proxy_args+=(--opaque-toplevels)
 # the clipboard between the host and this desktop, following the window's focus like VM tools
-# (KWin, started below, takes wayland-0: the proxy's own socket has another name)
+# (KWin, started below, at $XDG_RUNTIME_DIR/crosvm-desktop-guest: a link kwin_wayland_wrapper makes to the socket the
+# real wrapper picked, wayland-1 with KWin 6.8; the proxy's own socket has another name)
 case $CROSVM_DESKTOP_CLIPBOARD in
-    focus | text) proxy_args+=(--clipboard "$CROSVM_DESKTOP_CLIPBOARD" --clipboard-guest-display wayland-0) ;;
+    focus | text) proxy_args+=(--clipboard "$CROSVM_DESKTOP_CLIPBOARD" --clipboard-guest-display crosvm-desktop-guest) ;;
     off | "") ;;
     *)
         log "CROSVM_DESKTOP_CLIPBOARD=$CROSVM_DESKTOP_CLIPBOARD is not focus, text or off: using focus" warning
-        proxy_args+=(--clipboard focus --clipboard-guest-display wayland-0)
+        proxy_args+=(--clipboard focus --clipboard-guest-display crosvm-desktop-guest)
         ;;
 esac
 # the launcher's name for this VM before the window title (crosvm_desktop_label= on the kernel
@@ -213,7 +214,7 @@ case $CROSVM_DESKTOP_OVERLAY_CHORD in
     *)
         if [ -r "$LIBEXEC/stats-overlay.qml" ] && [ -x /usr/lib64/qt6/bin/qml ]; then
             proxy_args+=(--overlay-chord "$CROSVM_DESKTOP_OVERLAY_CHORD" --overlay-command
-                "WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland QML_XHR_ALLOW_FILE_READ=1 exec /usr/lib64/qt6/bin/qml $LIBEXEC/stats-overlay.qml -- \"\$CROSVM_DESKTOP_STATS_FILE\"")
+                "WAYLAND_DISPLAY=crosvm-desktop-guest QT_QPA_PLATFORM=wayland QML_XHR_ALLOW_FILE_READ=1 exec /usr/lib64/qt6/bin/qml $LIBEXEC/stats-overlay.qml -- \"\$CROSVM_DESKTOP_STATS_FILE\"")
         else
             log "no $LIBEXEC/stats-overlay.qml or /usr/lib64/qt6/bin/qml: no stats overlay" warning
         fi

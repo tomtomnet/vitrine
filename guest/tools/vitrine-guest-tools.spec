@@ -2,7 +2,7 @@
 # exact version, and dnf takes an installed one of the same version as done.
 Name:           vitrine-guest-tools
 Version:        0.1.0
-Release:        55%{?dist}
+Release:        56%{?dist}
 Summary:        vitrine guest tools: patched virtio-gpu driver, settings and agent
 
 # the driver's sources (dkms/vendor, dkms/patches) are the kernel's: MIT
@@ -204,6 +204,12 @@ fi
 %dir %{_sharedstatedir}/%{name}
 
 %changelog
+* Sat Dec 12 2026 vitrine <noreply@anthropic.com> - 0.1.0-56
+- the nested desktop's clipboard and stats overlay reach its KWin again:
+  KWin 6.8 puts its socket at wayland-1, where the session looked at
+  wayland-0; the wrapper links $XDG_RUNTIME_DIR/crosvm-desktop-guest to the
+  socket KWin picked, and the session names that (the research's 5002feba)
+
 * Wed Dec 09 2026 vitrine <noreply@anthropic.com> - 0.1.0-55
 - the tools' own package is locked at its version too, as their builds are:
   with vitrine's package repository added, a dnf upgrade no longer puts the
