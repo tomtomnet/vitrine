@@ -7,12 +7,19 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include "core/diskinfo.h"
 #include "core/tasks.h"
 #include "core/vmcloner.h"
 #include "core/vmrunner.h"
 #include "core/vmstore.h"
 
+#include <fcntl.h>
+#include <linux/fs.h>
+#include <linux/magic.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
+#include <sys/vfs.h>
+#include <unistd.h>
 
 class TestVmCloner : public QObject
 {
@@ -269,6 +276,46 @@ private slots:
         QTRY_COMPARE(store.vms().size(), 1);
         QCOMPARE(cloner.task()->state(), Task::State::Failed);
         QCOMPARE(cloner.task()->text(), why);
+        cloner.task()->dismiss();
+    }
+
+    /* On btrfs (the test's home, in the build tree, where it is): the copy of a disk
+       without copy-on-write is without too, one with stays with */
+    void noCopyOnWrite()
+    {
+        QTemporaryDir tmp(QDir::homePath() + "/vmcloner-XXXXXX");
+        struct statfs fs;
+        QVERIFY(tmp.isValid());
+        if (::statfs(QFile::encodeName(tmp.path()).constData(), &fs) != 0 ||
+            fs.f_type != BTRFS_SUPER_MAGIC) {
+            QSKIP("the test's home is not on btrfs");
+        }
+        VmStore store(tmp.filePath("vms"));
+        QString error;
+        Vm *source = store.create("Btrfs", &error);
+        const QString disk = source->dir() + "/disk.qcow2";
+        const int fd = ::open(QFile::encodeName(disk).constData(), O_WRONLY | O_CREAT | O_EXCL, 0644);
+        QVERIFY(fd >= 0);
+        int flags = 0;
+        QVERIFY(::ioctl(fd, FS_IOC_GETFLAGS, &flags) == 0);
+        flags |= FS_NOCOW_FL;
+        QVERIFY(::ioctl(fd, FS_IOC_SETFLAGS, &flags) == 0);
+        QCOMPARE(::write(fd, "disk", 4), ssize_t(4));
+        ::close(fd);
+        write(source->dir() + "/data.img", "data");
+        QVERIFY(source->save(ArgsFile::parse(
+            "-name Btrfs\n-drive file=disk.qcow2,if=virtio,format=qcow2\n-hdb data.img\n")));
+        VmCloner cloner(&store);
+        QSignalSpy finished(&cloner, &VmCloner::finished);
+        cloner.start(source, "Btrfs copy");
+        QVERIFY(finished.wait(10000));
+        Vm *clone = finished[0][0].value<Vm *>();
+        QVERIFY2(clone, qPrintable(finished[0][1].toString()));
+        QCOMPARE(read(clone->dir() + "/disk.qcow2"), "disk");
+        QVERIFY(DiskInfo::noCow(clone->dir() + "/disk.qcow2"));
+        QCOMPARE(QFileInfo(clone->dir() + "/disk.qcow2").permissions(), QFileInfo(disk).permissions());
+        QCOMPARE(read(clone->dir() + "/data.img"), "data");
+        QVERIFY(!DiskInfo::noCow(clone->dir() + "/data.img"));
         cloner.task()->dismiss();
     }
 };

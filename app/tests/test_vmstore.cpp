@@ -8,6 +8,10 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <linux/magic.h>
+#include <sys/vfs.h>
+
+#include "core/diskinfo.h"
 #include "core/paths.h"
 #include "core/vmrunner.h"
 #include "core/vmstore.h"
@@ -289,6 +293,14 @@ private slots:
         QVERIFY(QFileInfo::exists(tmp.filePath("disk.qcow2")));
         QVERIFY(!createDiskImage(tmp.filePath("missing/disk.qcow2"), 1 << 20, &error));
         QVERIFY(!error.isEmpty());
+        /* without copy-on-write on btrfs (the test's home, in the build tree, where it is) */
+        QTemporaryDir home(QDir::homePath() + "/vmstore-XXXXXX");
+        struct statfs fs;
+        if (home.isValid() && ::statfs(QFile::encodeName(home.path()).constData(), &fs) == 0 &&
+            fs.f_type == BTRFS_SUPER_MAGIC) {
+            QVERIFY2(createDiskImage(home.filePath("disk.qcow2"), 64LL << 20, &error), qPrintable(error));
+            QVERIFY(DiskInfo::noCow(home.filePath("disk.qcow2")));
+        }
         Paths::setQemuBinary({});
     }
 };

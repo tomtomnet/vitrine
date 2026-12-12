@@ -2,7 +2,17 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QDir>
+#include <QFileInfo>
 #include <QtEndian>
+
+#include <fcntl.h>
+#include <linux/fs.h>
+#include <linux/magic.h>
+#include <sys/ioctl.h>
+#include <sys/stat.h>
+#include <sys/vfs.h>
+#include <unistd.h>
 
 #include "core/diskinfo.h"
 
@@ -68,6 +78,77 @@ private slots:
         const DiskInfo::Usage u = DiskInfo::usage("/nonexistent/disk.qcow2");
         QCOMPARE(u.used, -1);
         QCOMPARE(u.capacity, -1);
+    }
+
+    /* No O_DIRECT for what is no file, and no wait at a FIFO's open */
+    void directIoRefused()
+    {
+        QTemporaryDir tmp;
+        const QString fifo = tmp.filePath("disk.img");
+
+        QCOMPARE(DiskInfo::directIo({}), DiskInfo::DirectIo::Refused);
+        QCOMPARE(DiskInfo::directIo("/nonexistent/disk.qcow2"), DiskInfo::DirectIo::Refused);
+        QCOMPARE(DiskInfo::directIo(tmp.path()), DiskInfo::DirectIo::Refused);
+        QVERIFY(::mkfifo(QFile::encodeName(fifo).constData(), 0600) == 0);
+        QCOMPARE(DiskInfo::directIo(fifo), DiskInfo::DirectIo::Refused);
+        QVERIFY(!DiskInfo::noCow(fifo));
+        /* nothing made for a copy of it: cp's own */
+        QVERIFY(DiskInfo::createLike(tmp.filePath("copy.img"), fifo));
+        QVERIFY(!QFileInfo::exists(tmp.filePath("copy.img")));
+    }
+
+    /*
+     * On btrfs (the test's home, in the build tree, where it is): a file with
+     * copy-on-write takes O_DIRECT's writes through the page cache, one
+     * without past it; createLike() makes an empty file for a copy, without
+     * copy-on-write for a source without and with the source's permissions,
+     * and leaves a file there already as it is
+     */
+    void btrfsCopyOnWrite()
+    {
+        QTemporaryDir tmp(QDir::homePath() + "/diskinfo-XXXXXX");
+        struct statfs fs;
+        QVERIFY(tmp.isValid());
+        if (::statfs(QFile::encodeName(tmp.path()).constData(), &fs) != 0 ||
+            fs.f_type != BTRFS_SUPER_MAGIC) {
+            QSKIP("the test's home is not on btrfs");
+        }
+        const QString cow = tmp.filePath("cow.qcow2");
+        const QString nocow = tmp.filePath("nocow.qcow2");
+        QFile c(cow);
+        QVERIFY(c.open(QIODevice::WriteOnly));
+        c.write(QByteArray(4096, 'c'));
+        c.close();
+        /* the flag set on the empty file, as qemu-img's nocow=on does */
+        const int fd = ::open(QFile::encodeName(nocow).constData(), O_WRONLY | O_CREAT | O_EXCL, 0640);
+        QVERIFY(fd >= 0);
+        int flags = 0;
+        QVERIFY(::ioctl(fd, FS_IOC_GETFLAGS, &flags) == 0);
+        flags |= FS_NOCOW_FL;
+        QVERIFY(::ioctl(fd, FS_IOC_SETFLAGS, &flags) == 0);
+        QCOMPARE(::write(fd, QByteArray(4096, 'n').constData(), 4096), ssize_t(4096));
+        ::close(fd);
+
+        QCOMPARE(DiskInfo::directIo(cow), DiskInfo::DirectIo::Buffered);
+        QCOMPARE(DiskInfo::directIo(nocow), DiskInfo::DirectIo::Direct);
+        QVERIFY(!DiskInfo::noCow(cow));
+        QVERIFY(DiskInfo::noCow(nocow));
+
+        const QString copy = tmp.filePath("copy.qcow2");
+        QVERIFY(DiskInfo::createLike(copy, nocow));
+        QCOMPARE(QFileInfo(copy).size(), 0);
+        QVERIFY(DiskInfo::noCow(copy));
+        QCOMPARE(QFileInfo(copy).permissions(), QFileInfo(nocow).permissions());
+        QVERIFY(DiskInfo::createLike(tmp.filePath("copy2.qcow2"), cow));
+        QVERIFY(!DiskInfo::noCow(tmp.filePath("copy2.qcow2")));
+        /* there already: as it is */
+        QFile again(copy);
+        QVERIFY(again.open(QIODevice::WriteOnly));
+        again.write("x");
+        again.close();
+        QVERIFY(DiskInfo::createLike(copy, cow));
+        QCOMPARE(QFileInfo(copy).size(), 1);
+        QVERIFY(DiskInfo::noCow(copy));
     }
 };
 

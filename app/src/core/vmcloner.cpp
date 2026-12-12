@@ -8,6 +8,7 @@
 #include <QTimer>
 #include <QUuid>
 
+#include "core/diskinfo.h"
 #include "core/tasks.h"
 #include "core/vmconfig.h"
 #include "core/vmrunner.h"
@@ -236,7 +237,10 @@ void VmCloner::copyNext()
             fail(tr("Cannot run cp: %1").arg(error));
         }
     });
-    /* instant on btrfs and XFS; sparse files stay sparse */
+    /* instant on btrfs and XFS; sparse files stay sparse.  A file without copy-on-write
+       (vitrine's disks on btrfs) gets a copy without, made empty first: btrfs clones
+       only between files that agree on it, and a new file would have it */
+    DiskInfo::createLike(copy.to, copy.from);
     m_process->start("cp", {"--reflink=auto", "--sparse=always", copy.from, copy.to});
 }
 

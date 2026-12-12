@@ -1464,6 +1464,7 @@ QStringList VmRunner::Private::commandLine(const ArgsFile &args, const QString &
         hostArgs = withHeadlessRenderNode(hostArgs, HostGpus::displayNode());
     }
     hostArgs = withRefcountCache(hostArgs, dir);
+    hostArgs = withDirectDisks(hostArgs, dir);
     /* the NAT network's passt: Vitrine's, with its fix */
     hostArgs = withPasstPath(hostArgs, StackBuilder::passtFor(qemu));
     command += withComputedProperties(hostArgs, propertiesOf).argv();
@@ -1564,6 +1565,29 @@ ArgsFile VmRunner::withRefcountCache(const ArgsFile &args, const QString &dir)
             const QString file = v.has("file.filename") ? v.get("file.filename")
                                                         : files.value(v.get("file"));
             v.set("refcount-cache-size", VmConfig::refcountCacheSize(path(file)));
+            out.setValueAt(i, v);
+        }
+    }
+    return out;
+}
+
+ArgsFile VmRunner::withDirectDisks(const ArgsFile &args, const QString &dir,
+                                   const std::function<DiskInfo::DirectIo(const QString &)> &direct)
+{
+    static const QStringList own = {"cache", "cache.direct", "cache.no-flush", "aio"};
+    const QDir base(dir);
+    ArgsFile out = args;
+
+    for (int i : args.indexesOf("drive")) {
+        OptionValue v = out.valueAt(i);
+        const QString file = v.get("file");
+        if (file.isEmpty() || v.get("if") == "pflash" || v.get("media") == "cdrom" ||
+            v.flag("readonly") || v.flag("read-only") || v.flag("snapshot") ||
+            std::any_of(own.cbegin(), own.cend(), [&v](const QString &k) { return v.has(k); })) {
+            continue;
+        }
+        if (direct(base.absoluteFilePath(file)) == DiskInfo::DirectIo::Direct) {
+            v.set("cache", "none");
             out.setValueAt(i, v);
         }
     }

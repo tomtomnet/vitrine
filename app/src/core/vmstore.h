@@ -111,5 +111,5 @@ private:
     QSet<QString> m_making;
 };
 
-/* qemu-img create -f qcow2 @path @bytes */
+/* qemu-img create -f qcow2 @path @bytes, without copy-on-write on btrfs (nocow=on) */
 bool createDiskImage(const QString &path, qint64 bytes, QString *error = nullptr);

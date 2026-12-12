@@ -8,6 +8,7 @@
 #include <functional>
 
 #include "core/argsfile.h"
+#include "core/diskinfo.h"
 #include "core/guestshutdown.h"
 
 class QmpClient;
@@ -122,6 +123,25 @@ public:
      * delvm while the VM runs
      */
     static ArgsFile withRefcountCache(const ArgsFile &args, const QString &dir);
+    /*
+     * @args with cache=none on its writable disk images, -drive lines with a
+     * file (not the firmware's pflash, a CD, one read-only or temporary)
+     * that set no cache of their own (cache, cache.direct, cache.no-flush,
+     * aio), the files relative to the VM's folder @dir: QEMU writes them
+     * with O_DIRECT, past the host's page cache.  With QEMU's writeback, a
+     * guest's disk load (a dnf update) filled the host's page cache with the
+     * guest's own data while the host compacted memory for the huge pages of
+     * the guest's RAM: vCPUs stalled 10-60 ms, the nested desktop froze for
+     * a moment, gone with an image without copy-on-write and cache=none (the
+     * research's 5002feba, 2026-12-12).  Only where O_DIRECT stays direct,
+     * @direct of the file: not on btrfs for a file with copy-on-write, which
+     * btrfs writes through the page cache all the same (vitrine's disks are
+     * made without it since then).  At start, not in vm.args: the VMs made
+     * before get it too.  A -blockdev says its own.
+     */
+    static ArgsFile withDirectDisks(
+        const ArgsFile &args, const QString &dir,
+        const std::function<DiskInfo::DirectIo(const QString &path)> &direct = DiskInfo::directIo);
     /*
      * Why the GPU @args chose for its rutabaga card (x-render-node, also
      * with -global) cannot be used on this computer: nothing there now (a

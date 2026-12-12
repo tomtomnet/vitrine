@@ -356,7 +356,8 @@ bool createDiskImage(const QString &path, qint64 bytes, QString *error)
         return false;
     }
     p.setProcessChannelMode(QProcess::MergedChannels);
-    p.start(qemuImg, {"create", "-q", "-f", "qcow2", path, QString::number(bytes)});
+    /* without copy-on-write on btrfs (nothing elsewhere): O_DIRECT stays direct, VmRunner::withDirectDisks() */
+    p.start(qemuImg, {"create", "-q", "-f", "qcow2", "-o", "nocow=on", path, QString::number(bytes)});
     if (!p.waitForFinished(60000) || p.exitStatus() != QProcess::NormalExit ||
         p.exitCode() != 0) {
         if (error) {

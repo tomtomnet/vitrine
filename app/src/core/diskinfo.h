@@ -19,4 +19,25 @@ struct Usage {
    or a device */
 Usage usage(const QString &path);
 
+/*
+ * How the kernel writes the file opened with O_DIRECT, as QEMU's cache=none
+ * opens a disk: Direct, past the page cache; Buffered on btrfs for a file
+ * with copy-on-write (and so checksums), whose O_DIRECT writes btrfs makes
+ * buffered ones since Linux 6.14; Refused where the file system takes no
+ * O_DIRECT, or for a path that is no file there (a device, a FIFO, nothing)
+ */
+enum class DirectIo { Direct, Buffered, Refused };
+DirectIo directIo(const QString &path);
+
+/* Whether the file is without copy-on-write (btrfs's NOCOW, chattr +C) */
+bool noCow(const QString &path);
+
+/*
+ * @path created empty, with @from's permissions, and without copy-on-write
+ * if @from is without, for a copy of @from to fill (btrfs takes the flag on
+ * an empty file only, and clones only between files that agree on it).
+ * Nothing for a @path there already; false where it could not be created
+ */
+bool createLike(const QString &path, const QString &from);
+
 }

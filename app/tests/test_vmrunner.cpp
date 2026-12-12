@@ -25,6 +25,7 @@
 #include <sys/sysmacros.h>
 #include <unistd.h>
 
+#include "core/diskinfo.h"
 #include "core/hostgpus.h"
 #include "core/paths.h"
 #include "core/qmpclient.h"
@@ -1377,8 +1378,56 @@ private slots:
         /* in the command line QEMU gets; vm.args is left as it is */
         const QStringList command = VmRunner(id, dir).commandLine(
             ArgsFile::parse("-m 1G\n-drive file=big.qcow2,format=qcow2,if=virtio\n"));
-        QVERIFY2(command.contains("file=big.qcow2,format=qcow2,if=virtio,refcount-cache-size=19M"),
+        /* and cache=none where its file system writes it with O_DIRECT (withDirectDisks()) */
+        const QString direct =
+            DiskInfo::directIo(dir + "/big.qcow2") == DiskInfo::DirectIo::Direct ? ",cache=none" : "";
+        QVERIFY2(command.contains("file=big.qcow2,format=qcow2,if=virtio,refcount-cache-size=19M" + direct),
                  qPrintable(command.join(' ')));
+    }
+
+    /*
+     * cache=none on the writable disk images whose file O_DIRECT writes past
+     * the page cache: not a btrfs file with copy-on-write, nor one O_DIRECT
+     * cannot open; a disk that says its own cache, the firmware's, a CD, a
+     * read-only or temporary one keep their line
+     */
+    void directDisks()
+    {
+        const QString dir = tmp.filePath("direct");
+        QVERIFY(QDir().mkpath(dir));
+        const ArgsFile args = ArgsFile::parse(
+            "-drive file=disk.qcow2,format=qcow2,if=none,id=disk0,discard=unmap\n"
+            "-drive file=/elsewhere/raw.img,format=raw,if=virtio\n"
+            "-drive file=cow.qcow2,format=qcow2,if=virtio\n"
+            "-drive file=fuse.qcow2,format=qcow2,if=virtio\n"
+            "-drive file=disk.qcow2,format=qcow2,if=virtio,cache=writeback\n"
+            "-drive file=disk.qcow2,format=qcow2,if=virtio,cache.direct=off\n"
+            "-drive file=disk.qcow2,format=qcow2,if=virtio,aio=threads\n"
+            "-drive if=pflash,format=qcow2,unit=1,file=OVMF_VARS_4M.qcow2\n"
+            "-drive file=setup.iso,media=cdrom\n"
+            "-drive file=base.qcow2,format=qcow2,if=virtio,readonly=on\n"
+            "-drive file=temp.qcow2,format=qcow2,if=virtio,snapshot=on\n"
+            "-drive if=none,id=empty\n"
+            "-blockdev driver=file,node-name=f0,filename=disk.qcow2\n");
+        QStringList asked;
+        const QStringList lines =
+            VmRunner::withDirectDisks(args, dir, [&asked](const QString &path) {
+                asked << path;
+                const QString name = QFileInfo(path).fileName();
+                return name == "cow.qcow2"    ? DiskInfo::DirectIo::Buffered
+                       : name == "fuse.qcow2" ? DiskInfo::DirectIo::Refused
+                                              : DiskInfo::DirectIo::Direct;
+            }).toText().split('\n');
+        const QStringList before = args.toText().split('\n');
+        QCOMPARE(lines.value(0),
+                 "-drive file=disk.qcow2,format=qcow2,if=none,id=disk0,discard=unmap,cache=none");
+        QCOMPARE(lines.value(1), "-drive file=/elsewhere/raw.img,format=raw,if=virtio,cache=none");
+        for (int i = 2; i < before.size(); i++) {
+            QCOMPARE(lines.value(i), before.value(i));
+        }
+        /* the files, relative to the VM's folder; only those that could take it */
+        QCOMPARE(asked, QStringList({dir + "/disk.qcow2", "/elsewhere/raw.img", dir + "/cow.qcow2",
+                                     dir + "/fuse.qcow2"}));
     }
 
     /* systemd in the guest mounts what it reads from SMBIOS, as if in /etc/fstab */
